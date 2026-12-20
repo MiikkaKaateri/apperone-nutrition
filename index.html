@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nutrition">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="nutrition-192.png">
+<link rel="icon" href="nutrition-192.png">
+<title>Apperone Nutrition</title>
+<style>
+:root{--bg:#0e1f3a;--card:#17325a;--fg:#f4f7fc;--mut:#b0c5e3;--line:#30507b;--chip:#24467a;--inp:#fff;--inpb:#5683bf;--hd:#070d18;--acc:#ff1f3d;--ok:#65e6ba;--okbg:#10394a;--blue:#83bbff;--gold:#ffcb7b}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap line">
+  <img width="38" height="38" src="nutrition-192.png" alt="">
+  <h1>Apperone <span>Nutrition</span></h1>
+  <button id="settings" data-view="settings" aria-label="Asetukset"></button>
+</div></header>
+<div class="wrap">
+  <p role="alert" id="error" hidden></p>
+  <main></main>
+  <noscript>Ota JavaScript käyttöön, jotta voit käyttää päiväkirjaa.</noscript>
+</div>
+<nav aria-label="Päänavigaatio"><div class="wrap line"></div></nav>
+<script src="nutrition.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
