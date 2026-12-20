@@ -60,77 +60,188 @@ function editProduct(id) {
     state.products[product?id:`own-${crypto.randomUUID()}`] = values;
   },product?()=>delete state.products[id]:null,"Poista ruokaluettelosta");
 }
-function editPortion(meal,row) {
-  const day = current();
-  const own = Object.entries(state.products);
-  const options = entries=>entries.map(([id,p])=>`<option value="${id}">${escapeText(p[0])}</option>`).join("");
-  const html = `<p class="hint">${shortDate(date)} · ${meals[meal]?.[0]??"Muut syömiset"} · vain tämä päivä</p>
-    <label>Ruoka<select id="choice">
-      ${row?.snapshot?`<option value="original">${escapeText(row.name)} (kirjattu)</option>`:""}
-      <option value="">Valitse ruoka</option><option value="new">＋ Luo oma ruoka</option>
-      ${own.length?`<optgroup label="Omat ruoat">${options(own)}</optgroup>`:""}
-      <optgroup label="Valmiit ruoat">${options(Object.entries(foods).sort((a,b)=>a[1][0].localeCompare(b[1][0],"fi")))}</optgroup>
-    </select></label>
-    <button type="button" class="mint" id="createFood">+ Luo oma ruoka</button>
-    ${productFields()}
-    <label><span id="amountLabel">Määrä (g)</span><input inputmode="decimal" id="editQty" value="${String(row?.qty??100).replace(".",",")}"></label>
-    <label class="option"><input type="checkbox" id="eaten" ${row&&!row.done?"":"checked"}>Merkitse syödyksi</label>
-    <p id="previewValues" class="hint"></p>`;
-  function selection() {
-    const choice = $("#choice").value;
-    const food = choice==="original" ? row.food : choice;
-    const snapshot = choice==="original" ? row.snapshot : choice==="new" ? readProduct() : state.products[choice];
-    const qty = number($("#editQty"),0,pieces[food]?100:10000);
-    return {food,snapshot,qty};
-  }
-  openEditor(row?"Muokkaa kirjausta":"Lisää ruoka",html,()=>{
-    const {food,snapshot,qty} = selection();
-    if (!food) return "Valitse ruoka tai luo uusi.";
-    if (food==="new" && !snapshot) return productError;
-    if (qty===null || !qty) return pieces[food]?"Anna määrä (0,01–100 kpl).":"Anna määrä (0,01–10 000 g).";
-    const item = {food,qty,done:$("#eaten").checked};
-    if (food==="new") {
-      item.food = `own-${crypto.randomUUID()}`;
-      state.products[item.food] = snapshot;
-    }
-    // Oma tuote voi myöhemmin muuttua tai poistua. Kirjaus säilyttää sen alkuperäiset arvot.
-    if (snapshot) item.snapshot = [...snapshot];
-    if (!row || row.id.startsWith("extra-")) item.meal = meal;
-    day.entries[row?.id??`extra-${crypto.randomUUID()}`] = item;
-    state.days[date] = day;
-    expanded.add(meal);
-  },row?()=>{
-    if (row.id.startsWith("extra-")) delete day.entries[row.id];
-    else day.entries[row.id] = {removed:true,done:false};
-    state.days[date] = day;
-  }:null,"Poista kirjaus");
-  const choice = $("#choice");
-  choice.value = row?.snapshot?"original":row?.food??"";
-  function preview() {
-    const {food,qty,snapshot} = selection();
-    $("#productFields").hidden = food!=="new";
-    $("#createFood").hidden = food==="new";
-    $("#amountLabel").textContent = pieces[food]?"Määrä (kpl)":"Määrä (g)";
-    $("#previewValues").textContent = food && qty && (food!=="new" || snapshot)
-      ? foodStats(portion(food,qty,day.rice,snapshot)) : "";
-    $("#editWarning").textContent = "";
-  }
-  let prior = choice.value;
-  choice.onchange = ()=>{
-    const qty = number($("#editQty"),0,10000);
-    if (pieces[choice.value]!==pieces[prior] && qty!==null) {
-      const grams = qty*(pieces[prior]||1);
-      $("#editQty").value = !prior && pieces[choice.value] ? 1 :
-        String(Math.round(grams/(pieces[choice.value]||1)*100)/100).replace(".",",");
-    }
-    prior = choice.value;
-    preview();
-  };
-  $("#createFood").onclick = ()=>{
-    choice.value = "new";
-    choice.onchange();
-    $("#productName").focus();
-  };
-  $("#editor form").oninput = preview;
-  preview();
+function storedFood({food,qty,snapshot,recipe}) {
+  const item = {food,qty};
+  if (snapshot) item.snapshot = [...snapshot];
+  if (recipe) item.recipe = copy(recipe);
+  return item;
 }
+function amountLabel(row) {
+  return `${fmt(row.qty,2)} ${pieces[row.food]?"kpl":"g"}`;
+}
+function mealOptions(day,selected) {
+  return [...day.base.meals,{name:"Muut syömiset"}].map((m,i)=>
+    `<option value="${i}" ${i===Math.min(selected,day.base.meals.length)?"selected":""}>${escapeText(m.name)}</option>`).join("");
+}
+function favorite(id) {
+  return state.favorites.includes(id);
+}
+function toggleFavorite(id) {
+  state.favorites = favorite(id)?state.favorites.filter(f=>f!==id):[id,...state.favorites];
+  save();
+}
+function star(id) {
+  return `<button type="button" class="star" data-star="${id}" aria-pressed="${favorite(id)}" aria-label="Suosikki">${favorite(id)?"★":"☆"}</button>`;
+}
+function remember(item) {
+  state.recent = [{food:item.food,qty:item.qty},...state.recent.filter(r=>r.food!==item.food)].slice(0,15);
+}
+let lastMeal = null;
+function editPortion(meal,row,mode="day",initial) {
+  const day = current(), daily = mode==="day", ingredient = mode==="ingredient";
+  const rice = daily ? day.rice : factor(state,"rice");
+  const choices = [...Object.keys(foods),...Object.keys(state.products),...ingredient?[]:Object.keys(state.recipes)];
+  const title = id=>foods[id]?.[0]??state.products[id]?.[0]??state.recipes[id].name;
+  function choice(id) {
+    const recipe = state.recipes[id];
+    const qty = state.recent.find(r=>r.food===id)?.qty ?? (recipe?recipe.mass/recipe.servings:pieces[id]?1:100);
+    return storedFood({food:id,qty,snapshot:state.products[id],recipe});
+  }
+  const html = `${daily && !row?`<div class="line destination"><b>${shortDate(date)}</b><select class="grow" id="destination" aria-label="Ateria">${mealOptions(day,meal)}</select></div>`:
+    `<p class="hint">${ingredient?"Reseptin ainesosa":daily?shortDate(date)+" · "+escapeText(mealName(day,meal)):"Pohja · "+escapeText(draftPlan.base.meals[meal].name)}</p>`}
+    <div id="searchPanel">
+      <input id="foodSearch" aria-label="Hae ruokaa" placeholder="Hae ruokaa${ingredient?"":" tai reseptiä"}" type="search" autocomplete="off">
+      <div id="results"></div>
+      <button type="button" class="mint" id="createFood">+ Luo oma ruoka</button></div>
+    <div id="selection" hidden>
+      <div class="line"><b id="picked" class="grow"></b><span id="pickedStar"></span><button type="button" id="pickAgain" class="soft">Vaihda</button></div>
+      ${productFields()}
+      <div class="line"><label class="grow"><span id="amountLabel">Määrä (g)</span><input inputmode="decimal" id="editQty"></label>
+        <label class="grow" id="unitBox">Yksikkö<select id="unit"></select></label></div>
+      <p id="previewValues" class="mint"></p>
+      ${daily?`<label class="option"><input type="checkbox" id="eaten" ${row&&!row.done?"":"checked"}>Merkitse syödyksi</label>`:""}
+    </div>`;
+  let selected = row?storedFood(row):initial?choice(initial):null;
+  if (initial && selected.recipe) selected.qty = selected.recipe.mass/selected.recipe.servings;
+  function getItem() {
+    if (!selected) return null;
+    const item = {...selected};
+    if (item.food==="new") item.snapshot = readProduct();
+    const n = number($("#editQty"),0,pieces[item.food]?100:10000);
+    const unit = $("#unit").value;
+    item.qty = unit==="serving" ? n*item.recipe.mass/item.recipe.servings : n;
+    if (ingredient) {
+      item.raw = unit==="raw";
+      item.ratio = row?.food===item.food?row.ratio:factor(state,item.food)??1;
+    }
+    return item;
+  }
+  const editorTitle = row?"Muokkaa":ingredient?"Lisää ainesosa":"Lisää ruoka";
+  openEditor(editorTitle,html,()=>{
+    const item = getItem();
+    if (!item) return "Valitse ruoka.";
+    if (item.food==="new" && !item.snapshot) return productError;
+    if (!item.qty || item.qty>10000) return "Anna positiivinen määrä (enintään 100 kpl tai 10 000 g).";
+    if (item.food==="new") {
+      item.food = uid("own");
+      state.products[item.food] = [...item.snapshot];
+    }
+    if (!daily) {
+      const list = ingredient?draftRecipe.recipe.items:draftPlan.base.meals[meal].items;
+      if (row) list[row.index] = item;
+      else list.push(item);
+      return;
+    }
+    const dest = row ? meal : +$("#destination").value;
+    item.done = $("#eaten").checked;
+    if (!row || row.id.startsWith("extra-")) item.meal = dest;
+    day.entries[row?.id??uid("extra")] = item;
+    state.days[date] = day;
+    remember(item);
+    lastMeal = dest;
+    if (view==="diary") expanded.add(dest);
+    notify(`${shortDate(date)} ${mealName(day,dest)} · ${amountLabel(item)} tallennettu`);
+  },row?()=>{
+    if (ingredient) draftRecipe.recipe.items.splice(row.index,1);
+    else if (!daily) draftPlan.base.meals[meal].items.splice(row.index,1);
+    else {
+      if (row.id.startsWith("extra-")) delete day.entries[row.id];
+      else day.entries[row.id] = {removed:true,done:false};
+      state.days[date] = day;
+    }
+  }:null,daily?"Poista kirjaus":"Poista ruoka");
+  function search() {
+    const term = $("#foodSearch").value.trim().toLocaleLowerCase("fi");
+    const matched = choices.filter(id=>title(id).toLocaleLowerCase("fi").includes(term));
+    const recent = state.recent.map(r=>r.food).filter(id=>matched.includes(id));
+    const favorites = matched.filter(favorite);
+    const rest = matched.filter(id=>!favorite(id)&&!recent.includes(id)).sort((a,b)=>title(a).localeCompare(title(b),"fi"));
+    function group(label,ids) {
+      if (!ids.length) return "";
+      return `<div class="caps">${label}</div>`+ids.map(id=>{
+        const item = choice(id);
+        return `<div class="line result">${star(id)}<button type="button" class="grow textleft" data-pick="${id}">${escapeText(title(id))}
+          <small>${item.recipe?"Resepti · ":""}${amountLabel(item)} · ${fmt(itemRow(item,rice).values[0])} kcal</small></button>
+          ${daily&&!row?`<button type="button" class="soft" aria-label="Kirjaa ${escapeText(title(id))} heti" data-instant="${id}">＋</button>`:""}</div>`;
+      }).join("");
+    }
+    $("#results").innerHTML = group("Suosikit",favorites)+group("Viimeksi käytetyt",recent.filter(id=>!favorite(id)))+
+      group(term?"Tulokset":"Kaikki ruoat",rest) || "<p>Ei osumia.</p>";
+  }
+  function preview() {
+    const item = getItem();
+    $("#editWarning").textContent = "";
+    const valid = item?.qty && (item.food!=="new" || item.snapshot);
+    const details = valid && (ingredient?ingredientRow(item):itemRow(item,rice));
+    $("#previewValues").textContent = valid ? `${item.recipe?amountLabel(item)+" · ":""}${foodStats(details)}` : "";
+  }
+  function show() {
+    $("#searchPanel").hidden = !!selected;
+    $("#selection").hidden = $("#saveEdit").hidden = !selected;
+    if ($("#remove")) $("#remove").hidden = !selected;
+    $("#editWarning").textContent = "";
+    $("#editor").scrollTop = 0;
+    if (!selected) {
+      search();
+      return;
+    }
+    const {food,recipe,snapshot,qty} = selected;
+    $("#productFields").hidden = food!=="new";
+    $("#picked").textContent = food==="new"?"Uusi oma ruoka":snapshot?.[0]??recipe?.name??title(food);
+    $("#pickedStar").innerHTML = choices.includes(food)?star(food):"";
+    const convertible = ingredient && yields[food];
+    $("#unitBox").hidden = !recipe && !convertible;
+    $("#unit").innerHTML = recipe?`<option value="g">Grammaa</option><option value="serving">Annosta</option>`:
+      convertible?`<option value="g">Kypsä (g)</option><option value="raw">${food==="rice"?"Kuiva":"Raaka"} (g)</option>`:"";
+    $("#amountLabel").textContent = recipe||convertible?"Määrä":pieces[food]?"Määrä (kpl)":"Määrä (g)";
+    const servings = recipe && qty*recipe.servings/recipe.mass;
+    const useServings = recipe && Math.abs(servings-Math.round(servings*100)/100)<1e-7;
+    if (useServings) $("#unit").value = "serving";
+    if (row?.raw && food===row.food) $("#unit").value = "raw";
+    $("#editQty").value = String(Math.round((useServings?servings:qty)*100)/100).replace(".",",");
+    preview();
+  }
+  $("#foodSearch").oninput = search;
+  $("#foodSearch").onkeydown = e=>{if (e.key==="Enter") {e.preventDefault();$("#results [data-pick]")?.click();}};
+  $("#editor form").oninput = preview;
+  $("#editor form").onclick = event=>{
+    const button = event.target.closest("button");
+    if (!button) return;
+    const {pick,star:id,instant} = button.dataset;
+    if (id) {
+      toggleFavorite(id);
+      if (selected) $("#pickedStar").innerHTML = star(id);
+      else search();
+    } else if (pick || instant) {
+      selected = choice(pick||instant);
+      show();
+      if (instant) $("#saveEdit").click();
+    } else if (button.id==="createFood") {
+      selected = {food:"new",qty:100};
+      show();
+      $("#productName").focus();
+    } else if (button.id==="pickAgain") {
+      selected = null;
+      $("#foodSearch").value = "";
+      show();
+    }
+  };
+  show();
+}
+document.addEventListener("click",event=>{
+  if (!event.target.closest("#quick")) return;
+  if (draftPlan || draftRecipe) return notify("Tallenna tai sulje muokkaus ennen päiväkirjaan lisäämistä.");
+  const day = current();
+  const next = portions(day).find(r=>!r.done)?.meal;
+  editPortion(lastMeal??next??day.base.meals.length);
+});

@@ -69,7 +69,7 @@ nav button[aria-current],#settings[aria-current] {color:var(--ok);border-color:v
 .check[aria-pressed=true] span {color:var(--hd);background:var(--ok);border-color:var(--ok)}
 .check.partial span {border-color:var(--ok);color:var(--ok)}
 .food {padding:12px 0 12px 5px;border-top:1px solid var(--line);gap:5px}
-.food select {padding:5px;font-size:14px}
+.food select {padding:5px;font-size:16px}
 .food small {font-size:12px;margin-top:4px}
 .mealreset {font-size:14px;margin:0 0 8px}
 .editlink {min-height:36px;color:var(--blue);font-size:14px;padding:3px 12px 3px 0}
@@ -127,4 +127,55 @@ summary + p {margin-top:10px}
   .picker {font-size:14px}
   .amount {width:57px}
   nav button {font-size:11px}
+}
+[hidden] {display:none!important}
+button:disabled {opacity:.32;cursor:default}
+button {overflow-wrap:anywhere}
+nav button {font-size:clamp(10px,2.85vw,13px);min-width:0}
+.quick {color:var(--ok);padding:0 0 4px}
+.quick svg {color:var(--hd);background:var(--ok);border-radius:50%;padding:6px;width:42px;height:42px;margin:-12px auto 2px;box-shadow:0 0 0 5px var(--hd)}
+.projection {border-top:1px solid #ffffff24;padding-top:10px;margin-top:11px}
+.projection button {background:var(--chip);font-size:13px;flex:none}
+.planbar,.projection,.order,.weekrow,.result {gap:5px}
+.planbar select,.weekrow select {appearance:auto;text-overflow:ellipsis;min-width:0}
+.planbar button {font-size:14px}
+.energy {padding:14px 16px 10px}
+.macros {margin-top:10px;padding-top:10px}
+.mealtools {color:var(--blue);font-size:13px;padding-bottom:6px}
+.editlink {min-height:44px}
+.weekrow {padding:8px 0;border-bottom:1px solid var(--line)}
+.weekrow button {padding:3px;min-width:44px}
+.weekrow button:first-child {min-width:98px}
+.weekrow.selected button {color:var(--ok)}
+.textleft {text-align:left;padding-left:0}
+.order button {width:44px;height:44px;font-size:21px;background:var(--chip)}
+.compact {padding:12px}
+.compact .log {padding:6px 0}
+.sticky {position:sticky;bottom:calc(81px + env(safe-area-inset-bottom));box-shadow:0 4px 12px #07112088}
+input,select,button {scroll-margin-block:12px 160px}
+.measurements {margin-top:12px}
+.ingredient {width:100%}
+#toast {position:fixed;z-index:10;bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 16px;background:white;color:var(--hd);border-radius:13px;box-shadow:0 2px 16px #0006;pointer-events:none}
+dialog {border-radius:22px 22px 0 0;max-height:94dvh;width:min(100%,520px);margin:auto auto 0;padding:15px 16px calc(14px + env(safe-area-inset-bottom))}
+.destination,#foodSearch {margin:9px 0}
+#results {max-height:44vh;max-height:44dvh;overflow-y:auto;overscroll-behavior:contain}
+#results .caps {padding:9px 0 5px}
+.star {min-width:44px;padding:0;font-size:25px;color:var(--mut)}
+.star[aria-pressed=true] {color:var(--gold)}
+.result {border-bottom:1px solid var(--line);padding:3px 0}
+.result .textleft {padding:6px 0}
+.result .soft {background:var(--chip);font-size:20px}
+#selection {margin-top:8px}
+#saveEdit {margin-top:8px;background:var(--ok);color:var(--hd)}
+.comparison {border-bottom:1px solid var(--line)}
+.comparison p:last-child {color:var(--ok)}
+@media(max-width:370px){
+  .order {gap:2px}
+  .order button {width:38px}
+  .compact {padding:8px}
+  .projection button {padding:0 6px}
+  .projection small {font-size:12px}
+  .weekrow button:first-child {min-width:89px}
+  .weekrow small {font-size:11px}
+  .planbar button {padding:0 6px}
 }
