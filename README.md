@@ -26,6 +26,8 @@ Lisää aterialle ruokia valinnalla **+ Lisää ruoka** tai valitse **+ Kirjaa m
 
 Napauta energiakortin **Syöty / tavoite** -tekstialuetta tai valitse **Päivän tavoite**. Muutos koskee vain valittua päivää myös kuittausten jälkeen. Voit palauttaa päivän oman pohjan tavoitteet. Tavoitteen muokkaaminen ei muuta annoksia.
 
+**Käsin muokattaessa** proteiinin, hiilihydraattien tai rasvan grammamäärän muutos laskee energiatavoitteen heti kaikista kolmesta makrosta (4, 4 ja 9 kcal/g). Jos muutat sen sijaan suoraan kaloreita, grammamäärät eivät muutu. Tämä koskee sekä päivän että pysyvien tavoitteiden editoria.
+
 **Automaattinen jako** jakaa lukituilta makroilta jäljelle jäävät kalorit vapaiden makrojen energiasuhteessa. Yksi vapaa makro saa koko loppuosan. Lukko voi tarkoittaa grammoja, prosenttia energiatavoitteesta tai grammoja painokiloa kohti. Painona käytetään viimeisintä tallennushetkellä tiedossa olevaa aamupainoa. Uusi punnitus ei muuta vanhoja tavoitteita. Jos lukot ovat ristiriidassa, tarkista arvot tai vapauta lukko ennen tallennusta.
 
 **Viikko → Viikkobudjetti ja lukot** näyttää maanantaista sunnuntaihin päiväkohtaisten, kokonaisiin kilokaloreihin pyöristettyjen tavoitteiden summan. Muuta viikon summaa tai anna yhdelle tai useammalle päivälle uusi tavoite. Erotus jaetaan tasan vapaille päiville ja pyöristysjäämä kilokalori kerrallaan. Lukitut ja menneet päivät eivät osallistu jakoon. Tarkista ennen–jälkeen-arvot ja hyväksy. Automaattinen makrojako säilyttää lukot, käsin asetetut grammoina annetut tavoitteet pysyvät ennallaan.

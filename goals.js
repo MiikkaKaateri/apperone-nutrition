@@ -128,7 +128,8 @@ function editTargets(id) {
     <p>${escapeText(day.base.name)} · ${id?"Pysyvä muutos, ei aiempiin kirjauksiin.":"Pohja ja muut päivät eivät muutu."}</p>
     <label>Energia (kcal)<input id="targetEnergy" inputmode="decimal" value="${decimal(config.goals[0])}"></label>
     <label class="option"><input type="checkbox" id="automatic" ${config.rules?"checked":""}>Jaa energia automaattisesti</label>
-    <p class="hint">Lukitse makroja grammoina, prosentteina tai g/kg. Loppuenergia jaetaan vapaiden arvojen suhteessa. ${kg?`Laskentapaino ${decimal(kg)} kg.`:"g/kg vaatii aamupainon."}</p>
+    <p class="hint" id="manualHint">Grammojen muutos laskee kalorit uudelleen: proteiini ja hiilihydraatit 4 kcal/g, rasva 9 kcal/g. Voit myös muuttaa vain kaloreita.</p>
+    <p class="hint" id="automaticHint">Kalorit pysyvät kiinteinä. Lukitse makroja grammoina, prosentteina tai g/kg. Loppuenergia jaetaan vapaiden arvojen suhteessa. ${kg?`Laskentapaino ${decimal(kg)} kg.`:"g/kg vaatii aamupainon."}</p>
     ${kcalPerGram.map((_,i)=>{
       const rule = config.rules?.[i];
       return `<div class="line macroInput"><label class="grow">${labels[i+1].split(" (")[0]}
@@ -147,24 +148,28 @@ function editTargets(id) {
     }
     notify(id?"Pysyvät tavoitteet tallennettu.":"Päivän tavoite tallennettu.");
   },previous?reset:null,id?"Palauta aterioista lasketut tavoitteet":"Palauta päivän pohjan tavoitteet");
-  function read() {
-    const kcal = number($("#targetEnergy"),0.01,30000), grams = [], rules = [];
+  function read(fromGrams=false) {
+    const automatic = $("#automatic").checked, grams = [], rules = [];
     const units = kcalPerGram.map((_,i)=>$(`#unit${i}`).value);
-    const single = $("#automatic").checked && units.filter(u=>!u).length===1;
+    if (!automatic && units.some(Boolean)) return {error:"Vapauta lukot ennen automaattisen jaon poistamista."};
+    const single = automatic && units.filter(u=>!u).length===1;
     for (let i=0;i<3;i++) {
       const unit = units[i], input = $(`#macro${i}`);
       const amount = single && !unit?0:number(input,0,unit==="%"?100:5000);
-      if (amount===null) return {error:"Tarkista makrot (0–5 000, prosentit 0–100, enintään kaksi desimaalia)."};
+      if (amount===null) return {error:`${labels[i+1].split(" (")[0]}: anna pelkkä luku (0–${unit==="%"?"100 %":"5 000 "+(unit==="kg"?"g/kg":"g")}, enintään kaksi desimaalia).`};
       if (unit==="kg" && !kg) return {error:"Kirjaa ensin aamupaino, jotta voit käyttää g/kg-lukkoa."};
       grams.push(amount);
       rules.push(unit?{unit,amount,...(unit==="kg"?{kg}:{})}:null);
     }
-    if (rules.some(Boolean) && !$("#automatic").checked) return {error:"Vapauta lukot ennen automaattisen jaon poistamista."};
-    return calculateMacros([kcal,...grams],$("#automatic").checked?rules:undefined);
+    const energy = $("#targetEnergy");
+    if (fromGrams && !automatic) energy.value = decimal(macroEnergy(grams));
+    return calculateMacros([number(energy,0.01,30000),...grams],automatic?rules:undefined);
   }
   function preview(e) {
     if (e?.target.tagName==="SELECT" && e.target.value) $("#automatic").checked=true;
-    const r = read();
+    $("#manualHint").hidden = $("#automatic").checked;
+    $("#automaticHint").hidden = !$("#automatic").checked;
+    const r = read(e?.target.matches(".macroInput input"));
     kcalPerGram.forEach((_,i)=>{
       const input = $(`#macro${i}`);
       input.readOnly = !r.error && r.rules?.filter(u=>!u).length===1 && !r.rules[i];
