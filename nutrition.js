@@ -40,7 +40,7 @@ const slots = meals.flatMap(([name,icon,rows],meal) => rows.map(([base,train,res
   ({id:`${meal}-${i}`,meal,base,train,rest,options:[base,...(swaps[base] || [])]})));
 
 function freshState() {
-  return {version:1, days:{}, goal:null, batches:{}, shop:{train:4,rest:3,checked:[]}};
+  return {version:2, days:{}, goal:null, products:{}, batches:{}, shop:{train:4,rest:3,checked:[]}};
 }
 function factor(state, food) {
   const batch = state.batches[food];
@@ -49,15 +49,23 @@ function factor(state, food) {
 function newDay(state, train=true) {
   return {train, rice:factor(state,"rice"), weight:null, entries:{}};
 }
+function portion(food,qty,rice,snapshot) {
+  const [name,...per100] = snapshot ?? foods[food];
+  const grams = qty * (pieces[food] || 1);
+  const values = per100.map(n => n * grams / 100 / (food==="rice" ? rice : 1));
+  return {food,name,qty,grams,values,snapshot};
+}
 function portions(day) {
-  return slots.filter(s => day.train || s.rest).map(s => {
+  const rows = slots.filter(s => (day.train || s.rest) && !day.entries[s.id]?.removed).map(s => {
     const entry = day.entries[s.id];
     const food = entry?.food ?? s.base;
     const qty = entry?.qty ?? (day.train ? s.train : s.rest);
-    const grams = qty * (pieces[food] || 1);
-    const values = foods[food].slice(1).map(n => n * grams / 100 / (food === "rice" ? day.rice : 1));
-    return {...s,food,qty,grams,values,done:entry?.done ?? false};
+    return {...s,...portion(food,qty,day.rice,entry?.snapshot),done:entry?.done ?? false};
   });
+  for (const [id,e] of Object.entries(day.entries)) {
+    if (id.startsWith("extra-")) rows.push({id,meal:e.meal,done:e.done,...portion(e.food,e.qty,day.rice,e.snapshot)});
+  }
+  return rows;
 }
 function sum(rows) {
   return [0,1,2,3].map(i => rows.reduce((n,row) => n + row.values[i],0));
@@ -65,7 +73,7 @@ function sum(rows) {
 function totals(day) {
   const rows = portions(day);
   return {plan:sum(portions({...day,entries:{}})), eaten:sum(rows.filter(r => r.done)),
-    menu:sum(rows), complete:rows.every(r => r.done)};
+    menu:sum(rows), complete:rows.some(r=>r.qty>0) && rows.every(r => r.done)};
 }
 function dayKey(d=new Date()) {
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
@@ -84,11 +92,12 @@ function shopping(state,selected) {
     const day = selected?.train===train ? selected : newDay(state,train);
     for (const row of portions(day)) {
       if (!row.qty) continue;
-      list[row.food] = (list[row.food] || 0) + count*row.qty;
+      const item = list[row.food] ??= {food:row.food,name:row.name,qty:0};
+      item.qty += count*row.qty;
     }
   }
-  return Object.entries(list).map(([food,qty])=>({
-    food,qty,raw:yields[food] ? qty/factor(state,food) : null
+  return Object.values(list).map(({food,name,qty})=>({
+    food,name,qty,raw:yields[food] ? qty/factor(state,food) : null
   }));
 }
 function mean(values) {
@@ -138,9 +147,17 @@ function parseBackup(text) {
   const weight = x => x===null || range(x,1,999);
   const count = x => Number.isInteger(x) && range(x,0,365);
   const assert = ok => { if (!ok) throw new Error("Virheellinen Nutrition-varmuuskopio"); };
-  assert(data?.version===1 && weight(data.goal) && record(data.days) && record(data.batches));
+  const customId = id => typeof id==="string" && /^own-[a-f0-9-]{36}$/.test(id);
+  const product = p => Array.isArray(p) && p.length===5 && typeof p[0]==="string"
+    && p[0].trim().length>0 && p[0].length<=80 && range(p[1],0,1000) && p.slice(2).every(n=>range(n,0,100));
+  if (data?.version===1) {
+    data.version = 2;
+    data.products = {};
+  }
+  assert(data?.version===2 && weight(data.goal) && record(data.days) && record(data.batches) && record(data.products));
+  for (const [id,p] of Object.entries(data.products)) assert(customId(id) && product(p));
   assert(count(data.shop?.train) && count(data.shop.rest) && Array.isArray(data.shop.checked)
-    && data.shop.checked.every(f=>Object.hasOwn(foods,f)));
+    && data.shop.checked.every(f=>typeof f==="string" && (Object.hasOwn(foods,f) || customId(f))));
   for (const [f,b] of Object.entries(data.batches)) {
     assert(Object.hasOwn(yields,f) && range(b.raw,1,100000) && range(b.cooked,1,100000)
       && range(b.cooked/b.raw,0.1,10));
@@ -150,9 +167,13 @@ function parseBackup(text) {
       && weight(day.weight) && range(day.rice,0.1,10) && record(day.entries));
     for (const [id,e] of Object.entries(day.entries)) {
       const slot = slots.find(s=>s.id===id);
-      assert(slot && record(e) && typeof e.done==="boolean"
-        && (e.food===undefined || slot.options.includes(e.food))
-        && (e.qty===undefined || range(e.qty,0,pieces[e.food??slot.base]?100:10000)));
+      assert(record(e) && typeof e.done==="boolean");
+      if (!slot) assert(/^extra-[a-f0-9-]{36}$/.test(id) && Number.isInteger(e.meal) && range(e.meal,0,meals.length));
+      assert(e.removed===undefined || (slot && e.removed===true));
+      const food = e.food===undefined ? slot?.base : e.food;
+      assert(typeof food==="string" && (customId(food) ? product(e.snapshot)
+        : Object.hasOwn(foods,food) && e.snapshot===undefined));
+      assert((slot && e.qty===undefined) || range(e.qty,0,pieces[food]?100:10000));
     }
   }
   return data;

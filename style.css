@@ -3,7 +3,7 @@ body {margin:0;font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-n
 .wrap {max-width:620px;margin:auto;padding:0 15px}
 .line {display:flex;align-items:center;gap:10px}
 .spread {justify-content:space-between}
-.grow {flex:1;min-width:0}
+.grow {flex:1;min-width:0;overflow-wrap:anywhere}
 header,nav {background:var(--hd);z-index:5}
 header {border-bottom:2px solid var(--acc);padding:calc(5px + env(safe-area-inset-top)) 0 5px}
 header .line {gap:6px}
@@ -71,7 +71,17 @@ nav button[aria-current],#settings[aria-current] {color:var(--ok);border-color:v
 .food {padding:12px 0 12px 5px;border-top:1px solid var(--line);gap:5px}
 .food select {padding:5px;font-size:14px}
 .food small {font-size:12px;margin-top:4px}
-.mealreset {font-size:13px;margin:0 0 8px}
+.mealreset {font-size:14px;margin:0 0 8px}
+.editlink {min-height:36px;color:var(--blue);font-size:14px;padding:3px 12px 3px 0}
+dialog {width:min(94%,460px);max-height:88vh;max-height:88dvh;border:1px solid var(--line);color:var(--fg);background:#142b4f;border-radius:20px;padding:16px;overscroll-behavior:contain}
+dialog::backdrop {background:#020916bb}
+dialog h2 {margin:0}
+dialog label {margin-top:10px}
+dialog .pair label {margin-top:0}
+dialog .option {font-size:15px;min-height:40px;color:var(--fg)}
+#editWarning {color:var(--gold)}
+#editor select {text-overflow:ellipsis}
+body:has(dialog[open]) {overflow:hidden}
 .amount {width:70px;text-align:center}
 .amount input {text-align:center;padding:4px}
 .pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}

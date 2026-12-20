@@ -88,10 +88,11 @@ function foodStats(r) {
   return `${pieces[r.food]?fmt(r.grams,1)+" g · ":""}${fmt(r.values[0])} kcal · ${macros(r.values)}`.replaceAll(" g","\u00a0g");
 }
 function foodLine(r) {
-  const name = foods[r.food][0];
-  return `<div class="line food"><div class="grow">${r.options.length===1?`<b>${name}</b>`:
+  const name = escapeText(r.name);
+  return `<div class="line food"><div class="grow">${!r.options?.includes(r.food) || r.options.length===1?`<b>${name}</b>`:
     `<select aria-label="Vaihda: ${name}" data-swap="${r.id}">${r.options.map(f=>`<option value="${f}" ${r.food===f?"selected":""}>${foods[f][0]}</option>`).join("")}</select>`}
-    <small id="stats-${r.id}">${foodStats(r)}</small></div>
+    <small id="stats-${r.id}">${foodStats(r)}</small>
+    <button class="editlink" data-edit="${r.id}" aria-label="Muokkaa: ${name}">Muokkaa</button></div>
     <label class="amount">${pieces[r.food]?"kpl":"g"}<input inputmode="decimal" aria-label="${name}, määrä" data-qty="${r.id}" value="${String(r.qty).replace(".",",")}"></label>
     ${check(`data-food="${r.id}"`,name,r.done)}</div>`;
 }
@@ -100,14 +101,15 @@ function mealInfo(rows) {
   return `<b>${fmt(values[0])} kcal</b><small>${rows.filter(r=>r.done).length}/${rows.length} kuitattu</small>`;
 }
 function mealCard([name,symbol],i,rows) {
-  const full = rows.every(r=>r.done), open = expanded.has(i);
+  const full = rows.length>0 && rows.every(r=>r.done), open = expanded.has(i);
   return `<section class="card meal ${full?"full":""}"><div class="line mealbar">
     <button class="line grow" data-open="${i}" aria-expanded="${open}">
       <span class="symbol">${icon(symbol)}</span><span class="grow"><strong>${name}</strong>
       <small id="macro-${i}">${macros(sum(rows))}</small></span>
       <span id="info-${i}">${mealInfo(rows)}</span><span class="arrow">${icon("down",16)}</span></button>
-    ${check(`data-meal="${i}"`,name,full,!full&&rows.some(r=>r.done))}</div>
-    ${open?rows.map(foodLine).join("")+`<button class="btn alt mealreset" data-reset="${i}">Palauta aterian oletusannokset</button>`:""}</section>`;
+    ${rows.length?check(`data-meal="${i}"`,name,full,!full&&rows.some(r=>r.done)):""}</div>
+    ${open?rows.map(foodLine).join("")+`<button class="btn mealreset" data-add="${i}">+ Lisää ruoka</button>
+      ${i<meals.length?`<button class="btn alt mealreset" data-reset="${i}">Palauta aterian oletusannokset</button>`:""}`:""}</section>`;
 }
 function weightFields(day) {
   return `<div class="card pair"><label>Aamupaino (kg)<input id="weight" inputmode="decimal" placeholder="Ei kirjattu" value="${day.weight===null?"":fmt(day.weight,2)}"></label>
@@ -115,12 +117,16 @@ function weightFields(day) {
 }
 function diary() {
   const day = current(), rows = portions(day);
+  const groups = [...meals];
+  if (rows.some(r=>r.meal===meals.length)) groups.push(["Muut syömiset","dish"]);
+  const completed = groups.filter((m,i)=>rows.some(r=>r.meal===i) && !rows.some(r=>r.meal===i&&!r.done)).length;
   return `${dateBar()}<div class="line segment">
     <button data-type="train" aria-pressed="${day.train}">${icon("train")}Treenipäivä</button>
     <button data-type="rest" aria-pressed="${!day.train}">${icon("moon",19)}Lepopäivä</button></div>
     <section class="card energy">${energy(day)}</section>
-    <div class="line spread heading"><h2>Päivän ateriat</h2><small>${meals.filter((m,i)=>rows.filter(r=>r.meal===i).every(r=>r.done)).length} / 5 kuitattu</small></div>
-    ${meals.map((m,i)=>mealCard(m,i,rows.filter(r=>r.meal===i))).join("")}
+    <div class="line spread heading"><h2>Päivän ateriat</h2><small>${completed} / ${groups.length} kuitattu</small></div>
+    ${groups.map((m,i)=>mealCard(m,i,rows.filter(r=>r.meal===i))).join("")}
+    <button class="btn alt" data-add="${meals.length}">+ Kirjaa muu syöminen</button>
     <p class="hint">Liha, kala, riisi ja peruna punnitaan kypsinä ilman lisärasvaa, hedelmät kuorittuina. P = proteiini, H = hiilihydraatit, R = rasva.</p>
     ${weightFields(day)}`;
 }
@@ -179,20 +185,21 @@ function shopList() {
     ["Liha ja kala",["chicken","salmon","beef","beef10"]],
     ["Maitotuotteet ja munat",["yogurt","cottage","egg"]],
     ["Hedelmät ja vihannekset",["orange","banana","avocado","veg","potato"]],
-    ["Kuivatuotteet ja öljy",["rice","cakes","muesli","cereal","whey","nuts","oil","honey"]]
+    ["Kuivatuotteet ja öljy",["rice","cakes","muesli","cereal","whey","nuts","oil","honey"]],
+    ["Omat ruoat",list.filter(r=>r.food.startsWith("own-")).map(r=>r.food)]
   ];
   const amount = n => n>=1000 ? `${fmt(n/1000,3)} kg` : `${fmt(n,1)} g`;
   return `<div class="line spread heading"><b>${list.filter(item=>checked.includes(item.food)).length} / ${list.length} ostettu</b>
     <button class="soft" id="uncheck">Poista kuittaukset</button></div>
     ${groups.map(([title,ids])=>{
       const items = list.filter(r=>ids.includes(r.food));
-      return !items.length?"":`<section class="card"><h3>${title}</h3>${items.map(({food,qty,raw})=>{
+      return !items.length?"":`<section class="card"><h3>${title}</h3>${items.map(({food,name,qty,raw})=>{
         const done = checked.includes(food);
         const desc = pieces[food]?`${fmt(qty,2)} kpl` : amount(raw??qty);
         const note = raw?`${food==="rice"?"Kuivana":"Raakana"} · ${amount(qty)} kypsänä`:
           pieces[food]?amount(qty*pieces[food]):"";
         return `<button class="line log shoprow" data-buy="${food}" aria-pressed="${done}"><span class="mark">${done?icon("check",18):""}</span>
-          <span class="grow ${done?"bought":""}">${foods[food][0]}<small>${note}</small></span><b>${desc}</b></button>`;
+          <span class="grow ${done?"bought":""}">${escapeText(name)}<small>${note}</small></span><b>${desc}</b></button>`;
       }).join("")}</section>`;
     }).join("")}`;
 }
@@ -230,14 +237,14 @@ function prep() {
     ${current().rice!==factor(state,"rice")?`<button class="btn alt" id="applyRice">Käytä uutta kerrointa ${shortDate(date)}</button>`:""}</section>`;
 }
 function settings() {
-  return `<h2>Asetukset</h2><section class="card"><h3>Omat tiedot</h3>
+  return `<h2>Asetukset</h2>${productList()}<section class="card"><h3>Omat tiedot</h3>
     <p class="hint">Kirjaukset tallentuvat vain tähän selaimeen tai asennettuun sovellukseen. Ei käyttäjätiliä tai pilvisynkronointia. Ota kopio ennen laitteen vaihtoa tai selaintietojen poistamista.</p>
     <button id="export" class="btn">Vie varmuuskopio (JSON)</button>
     <label class="btn alt file">Palauta tiedostosta<input type="file" id="import" accept=".json,application/json"></label>
     <p id="notice" role="status"></p></section>
     <section class="card"><h3>Ruokapohja</h3>
     <p>Treeni noin 3 250 kcal · lepo noin 2 900 kcal</p>
-    <p class="hint">Päiväkirja laskee suunnitelman annoksista. Kuittaa yksittäinen ruoka tai koko ateria ympyrästä. Muutokset koskevat vain valittua päivää eivätkä siirrä vertailutavoitetta. Vaihto säilyttää painon grammoina. Nollaa väliin jäävän ruoan määrä ja kuittaa se.</p>
+    <p class="hint">Päiväkirja laskee suunnitelman annoksista. Kuittaa ruoka tai ateria ympyrästä. Muokkaa-painikkeella voit vaihtaa ruoan tai poistaa kirjauksen valitulta päivältä. Tavoite säilyy ennallaan. Palauta aterian oletusannokset palauttaa pohjan ruoat, mutta säilyttää lisätyt kirjaukset.</p>
     <details><summary>Ravintoarvot / 100 g</summary>
     <p class="hint">Arvioita. Riisi kuivana, lihat ja kala kypsinä. Jogurtti: 12 % proteiinia. Kananmuna 50 g, riisikakku 7,75 g. Lohi, peruna ja 10 % jauheliha ovat suuntaa antavia vaihtoehtoja.</p>
     ${Object.values(foods).map(([name,...values])=>`<div class="log">${name}<small>${fmt(values[0])} kcal · ${macros(values)}</small></div>`).join("")}</details></section>
@@ -312,6 +319,12 @@ document.addEventListener("click",event=>{
   const button = event.target.closest("button");
   if (!button) return;
   const a = button.dataset;
+  if (a.product) return editProduct(a.product);
+  if (a.add) return editPortion(+a.add);
+  if (a.edit) {
+    const row = portions(current()).find(r=>r.id===a.edit);
+    return editPortion(row.meal,row);
+  }
   if (a.view) return go(a.view);
   if (a.step) return setDate(+a.step?shift(date,+a.step):dayKey());
   if (a.open) {
@@ -455,7 +468,7 @@ let offlineStatus = "Offline-tuki ei ole käytössä tässä selaimessa.";
 document.addEventListener("visibilitychange",()=>{
   if (document.hidden) return;
   const now = dayKey();
-  if (date===today && today!==now && (view==="diary" || view==="progress")) setDate(now);
+  if (date===today && today!==now && !$("#editor").open && (view==="diary" || view==="progress")) setDate(now);
   today = now;
 });
 function offline(text) {
