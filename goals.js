@@ -306,7 +306,7 @@ document.addEventListener("click",event=>{
   const b = event.target.closest("button");
   if (!b) return;
   if (b.id==="goalProfile") goalProfile();
-  if (b.id==="dayTargets" || b.dataset.targets) editTargets(b.dataset.targets);
+  if (b.id==="dayTargets" || b.hasAttribute("data-targets")) editTargets(b.dataset.targets);
   if (b.id==="weekBudget") budgetDialog(date);
   if (b.id==="ranges") rangeDialog();
   if (b.id==="customHome") homeDialog();

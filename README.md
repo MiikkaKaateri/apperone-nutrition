@@ -22,7 +22,9 @@ Lisää aterialle ruokia valinnalla **+ Lisää ruoka** tai valitse **+ Kirjaa m
 
 ## Tavoitteet ja etusivu
 
-**Päiväkirja → Tavoitteet** erottaa pysyvät tavoitteet aterioista. Muokkaa aamupainoa, tavoitepainoa, suuntaa ja viikkovauhtia tai valitse treeni-, lepo- tai oma pohja. Pysyvä tavoitemuutos koskee uusia päiviä sekä tämän ja tulevien päivien kuittaamattomia pohjia, joilla ei ole erillistä tavoitetta tai lukkoa. **Päivän tavoite** muuttaa vain valittua päivää myös kuittausten jälkeen. Voit palauttaa päivän oman pohjan tavoitteet. Tavoitteen muokkaaminen ei muuta annoksia.
+**Päiväkirja → Tavoitteet** erottaa pysyvät tavoitteet aterioista. Muokkaa aamupainoa, tavoitepainoa, suuntaa ja viikkovauhtia tai valitse treeni-, lepo- tai oma pohja. Pysyvä tavoitemuutos koskee uusia päiviä sekä tämän ja tulevien päivien kuittaamattomia pohjia, joilla ei ole erillistä tavoitetta tai lukkoa.
+
+Napauta energiakortin **Syöty / tavoite** -tekstialuetta tai valitse **Päivän tavoite**. Muutos koskee vain valittua päivää myös kuittausten jälkeen. Voit palauttaa päivän oman pohjan tavoitteet. Tavoitteen muokkaaminen ei muuta annoksia.
 
 **Automaattinen jako** jakaa lukituilta makroilta jäljelle jäävät kalorit vapaiden makrojen energiasuhteessa. Yksi vapaa makro saa koko loppuosan. Lukko voi tarkoittaa grammoja, prosenttia energiatavoitteesta tai grammoja painokiloa kohti. Painona käytetään viimeisintä tallennushetkellä tiedossa olevaa aamupainoa. Uusi punnitus ei muuta vanhoja tavoitteita. Jos lukot ovat ristiriidassa, tarkista arvot tai vapauta lukko ennen tallennusta.
 

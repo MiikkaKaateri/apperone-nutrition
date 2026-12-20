@@ -43,6 +43,9 @@ nav button[aria-current],#settings[aria-current] {color:var(--ok);border-color:v
 .segment button[aria-pressed=true] {color:var(--bg);background:white}
 .segment svg {margin-right:6px}
 .energy {background:radial-gradient(ellipse at top right,#235083,transparent 75%),linear-gradient(155deg,#1c3b6a,#122948);padding:18px}
+.energyTarget {padding:0;text-align:left;font-weight:400;min-width:0}
+.energyTarget .caps,.energyTarget .kcal {display:block}
+.visuallyHidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ring {position:relative;flex:none}
 .ring svg {width:88px;height:88px;transform:rotate(-90deg)}
 .ring strong {position:absolute;inset:0;display:grid;place-items:center;font-size:19px}

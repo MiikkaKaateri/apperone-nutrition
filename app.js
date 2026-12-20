@@ -5,6 +5,7 @@ const fmt = (n,d=0) => n.toLocaleString("fi-FI",{maximumFractionDigits:d});
 const icons = {
   week:"M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
   plus:"M12 4v16M4 12h16",
+  pencil:"M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4",
   diary:"M4 3h14a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2ZM4 17h16M8 3v14M12 8h4M12 12h3",
   progress:"M3 3v18h18M6 15l5-6 4 3 6-8M16 4h5v5",
   shop:"M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0M20 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
@@ -71,9 +72,12 @@ function energy({target,eaten,menu},section) {
   const pct = percent(eaten[0],target[0]);
   const colors = ["var(--blue)","var(--ok)","var(--gold)"];
   if (section==="energy") return `<div class="line spread">
-    <div><div class="caps">Syöty / tavoite</div>
-    <div class="kcal"><b>${fmt(eaten[0])}</b> <span>/ ${fmt(target[0])} kcal</span></div>
-    <b class="mint">${left(target[0],eaten[0])} kcal</b>${rangeStatus(0,eaten[0])}</div>
+    <button type="button" class="energyTarget" data-targets="" aria-haspopup="dialog" aria-controls="editor">
+      <span class="visuallyHidden">Muokkaa päivän ${dateLabel(date)} tavoitetta. </span>
+      <span class="caps">Syöty / tavoite ${icon("pencil",14)}</span>
+      <span class="kcal"><b>${fmt(eaten[0])}</b> <span>/ ${fmt(target[0])} kcal</span></span>
+      <b class="mint">${left(target[0],eaten[0])} kcal</b>${rangeStatus(0,eaten[0])}
+    </button>
     <div class="ring"><svg viewBox="0 0 100 100" fill="none" stroke-width="9">
     <circle cx="50" cy="50" r="44" stroke="#0d2241"/>
     <circle cx="50" cy="50" r="44" stroke="var(--ok)" pathLength="100" stroke-dasharray="${Math.min(100,pct)} 100" stroke-linecap="${pct?'round':'butt'}"/></svg>
