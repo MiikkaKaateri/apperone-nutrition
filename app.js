@@ -219,8 +219,13 @@ function shopList() {
       }).join("")}</section>`;
     }).join("")}`;
 }
+function kitchenTabs() {
+  return `<div class="line segment heading">
+    <button data-view="shop" aria-pressed="${view==="shop"}">${icon("shop",18)}Ostokset</button>
+    <button data-view="prep" aria-pressed="${view==="prep"}">${icon("prep",18)}Valmistus</button></div>`;
+}
 function shop() {
-  return `<h2>Kauppalista</h2><div class="line segment">
+  return `${kitchenTabs()}<h2>Kauppalista</h2><div class="line segment">
     <button data-shopmode="week" aria-pressed="${shopWeek}">Viikon ateriat</button>
     <button data-shopmode="count" aria-pressed="${!shopWeek}">Päivien määrä</button></div>
     ${shopWeek?`${weekBar()}<p class="hint">Mukana viikon ateriat, päivämuutokset ja reseptien ainekset. Valitsemattomille päiville käytetään treenipohjaa.</p>`:
@@ -241,7 +246,7 @@ function batchInfo(food,ratio) {
 function prep() {
   const batch = state.batches[ingredient];
   const rice = ingredient==="rice";
-  return `<div class="line spread heading"><h2>Valmistus</h2><button class="soft" data-view="recipes">Reseptit</button></div>
+  return `${kitchenTabs()}<div class="line spread heading"><h2>Valmistus</h2><button class="soft" data-view="recipes">Reseptit</button></div>
     <section class="card"><h3>Erävalmistus</h3><label>Raaka-aine<select id="ingredient">
     ${Object.keys(yields).map(f=>`<option value="${f}" ${f===ingredient?"selected":""}>${foods[f][0]}</option>`).join("")}
     </select></label><p class="hint">Punnitse sama erä ennen kypsennystä ja sen jälkeen ilman astiaa.</p>
@@ -279,6 +284,7 @@ const views = {diary:["Päiväkirja",diary],progress:["Kehitys",progress],shop:[
   recipes:["Reseptit",recipes],recipeEdit:["Resepti",recipeEditor]};
 function render() {
   $("main").innerHTML = views[view][1]();
+  if (view==="shop" || view==="prep") $("#kitchen").dataset.view = view;
   document.querySelectorAll("[data-view]").forEach(b=>{
     if (b.dataset.view===view) b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
@@ -494,8 +500,9 @@ document.addEventListener("change",event=>{
   save();
 });
 $("#settings").innerHTML = icon("settings",24);
-$("nav .line").innerHTML = ["diary","week","plus","progress","shop","prep"].map(v=>v==="plus"?
+$("nav .line").innerHTML = ["diary","week","plus","progress","kitchen"].map(v=>v==="plus"?
   `<button id="quick" aria-label="Lisää ruoka" class="quick">${icon("plus",26)}Lisää</button>`:
+  v==="kitchen"?`<button id="kitchen" data-view="shop">${icon("prep")}Keittiö</button>`:
   `<button data-view="${v}">${icon(v)}${views[v][0]}</button>`).join("");
 let offlineStatus = "Offline-tuki ei ole käytössä tässä selaimessa.";
 document.addEventListener("visibilitychange",()=>{
