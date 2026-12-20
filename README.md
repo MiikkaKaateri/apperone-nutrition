@@ -11,6 +11,7 @@ Valitse päivä ja pohja. Avaa ateria sen nimestä ja kuittaa syödyt ruoat ympy
 
 - **Pohjat**: luo tai kopioi pohja, järjestä ateriat ja ruoat nuolilla, muokkaa annoksia ruoan nimestä ja aseta omat tavoitteet. Tyhjä tavoite lasketaan pohjasta. Tallenna ja valitse pohja päiväkirjassa tai viikossa. Tallennetut päivät säilyttävät oman versionsa. Päiviä, joilla on kuittauksia, ei korvata.
 - **+ Lisää**: hae nimellä tai merkitse suosikki tähdellä. Nimi avaa annoksen ja ravintoarvot, rivin plus kirjaa näytetyn määrän heti valitulle aterialle. Viimeksi käytetty määrä muistetaan.
+- **+ Lisää → Pikakirjaus**: anna kalorit ja/tai makrot. Jos energia puuttuu, se lasketaan proteiinista ja hiilihydraateista (4 kcal/g) sekä rasvasta (9 kcal/g). Annettu kalorimäärä ohittaa laskennan. Muokkaa tai poista kirjaus päiväkirjasta. Se vaikuttaa syötyyn määrään ja tasauksen ennusteeseen, ei ateriasuunnitelmaan, kopioihin, ostoksiin tai tavoitteisiin.
 - **Kopioi**: valitse lähtö- ja kohdepäivä tai eilisen pikavalinta. Kokonaisen päivän kopio sisältää myös tavoitteet, mutta ei kuittauksia eikä lähtöpäivän painoa. **Kopioi ateria** lisää ruoat kohdeaterialle poistamatta mitään.
 - **Viikko**: maanantaista sunnuntaihin, oletuksena treenipohja. Kopiointi seuraavalle viikolle ohittaa jo tallennetut kohdepäivät. Viikon kauppalista huomioi todelliset annokset ja reseptit. Ostoksissa voi myös laskea määrät treeni- ja lepopäivien lukumääristä.
 - **Keittiö**: vaihda yläreunasta Ostosten ja Valmistuksen välillä. Alavalikon keskimmäinen **+ Lisää** avaa ruokahaun suoraan.
@@ -19,13 +20,25 @@ Valitse päivä ja pohja. Avaa ateria sen nimestä ja kuittaa syödyt ruoat ympy
 
 Lisää aterialle ruokia valinnalla **+ Lisää ruoka** tai valitse **+ Kirjaa muu syöminen**. **Muokkaa** vaihtaa tai poistaa yksittäisen merkinnän valitulta päivältä. Omia ruokia voi luoda myös kirjauksen yhteydessä. **Asetukset → Omat ruoat** muuttaa luetteloa, ei aiempia kirjauksia. Varmuuskopio sisältää myös omat ruoat; aiemmat varmuuskopiot voi edelleen palauttaa.
 
+## Tavoitteet ja etusivu
+
+**Päiväkirja → Tavoitteet** erottaa pysyvät tavoitteet aterioista. Muokkaa aamupainoa, tavoitepainoa, suuntaa ja viikkovauhtia tai valitse treeni-, lepo- tai oma pohja. Pysyvä tavoitemuutos koskee uusia päiviä sekä tämän ja tulevien päivien kuittaamattomia pohjia, joilla ei ole erillistä tavoitetta tai lukkoa. **Päivän tavoite** muuttaa vain valittua päivää myös kuittausten jälkeen. Voit palauttaa päivän oman pohjan tavoitteet. Tavoitteen muokkaaminen ei muuta annoksia.
+
+**Automaattinen jako** jakaa lukituilta makroilta jäljelle jäävät kalorit vapaiden makrojen energiasuhteessa. Yksi vapaa makro saa koko loppuosan. Lukko voi tarkoittaa grammoja, prosenttia energiatavoitteesta tai grammoja painokiloa kohti. Painona käytetään viimeisintä tallennushetkellä tiedossa olevaa aamupainoa. Uusi punnitus ei muuta vanhoja tavoitteita. Jos lukot ovat ristiriidassa, tarkista arvot tai vapauta lukko ennen tallennusta.
+
+**Viikko → Viikkobudjetti ja lukot** näyttää maanantaista sunnuntaihin päiväkohtaisten, kokonaisiin kilokaloreihin pyöristettyjen tavoitteiden summan. Muuta viikon summaa tai anna yhdelle tai useammalle päivälle uusi tavoite. Erotus jaetaan tasan vapaille päiville ja pyöristysjäämä kilokalori kerrallaan. Lukitut ja menneet päivät eivät osallistu jakoon. Tarkista ennen–jälkeen-arvot ja hyväksy. Automaattinen makrojako säilyttää lukot, käsin asetetut grammoina annetut tavoitteet pysyvät ennallaan.
+
+**Tavoitteet → Hyväksyttävät rajat** näyttää syödyn energian ja makrojen tilan suhteessa vapaaehtoisiin ala- ja ylärajoihin. **Mukauta etusivua** vaihtaa korttien ja makromittarien näkyvyyttä ja järjestystä. Valinnat, tavoitteet, lukot ja pikakirjaukset sisältyvät JSON-varmuuskopioon (versio 5; tuonti myös versioista 1–4).
+
 ## Kulutusarvio ja viikkotarkistus
 
 **Kehitys → Keskikulutus (TDEE)** käyttää valittua aamua edeltäviä 14–21 peräkkäistä, kokonaan kuitattua ruokapäivää. Aamupaino tarvitaan vähintään 55 prosentille jakson päivistä sekä vähintään neljältä aamulta kummassakin seitsemän aamun vertailuikkunassa. Päivän syömiset vaikuttavat vasta seuraavan aamun laskentaan. Puuttuvaa kirjausta ei korvata nollalla tai ruokapohjan arvolla.
 
 Arvio vertaa jakson alun ja lopun tasoitettuja painoja. Kunkin päivän todellinen energiansaanti painotetaan sen mukaan, miten päivä sijoittuu punnitusten väliin. Painon muutoksen laskennallinen energiavastaavuus on noin 7 700 kcal/kg. Arvio on suuntaa antava, ei mittaus. Viikkomuutos vertaa tämän päivän kulutusarviota viikkoa aiempaan arvioon, kun molemmat ovat saatavilla.
 
-**Viikkotarkistus** on käytössä tämän päivän näkymässä. Valitse haluamasi painonmuutos tai ylläpito. Ehdotus vertaa tavoitevauhtiin sopivaa energiansaantia treeni- ja lepopohjien tavoitteisiin jakson päiväjakaumalla. Voit säilyttää tavoitteet tai hyväksyä enintään 100 kcal:n päiväkohtaisen muutoksen kumpaankin pohjaan. Tavoitteiden keskinäinen ero säilyy. Aiemmin tallennettuja päiviä, omia pohjia tai annoksia ei muuteta. Seuraava päätös vaatii vähintään viikon ja uutta tietoa.
+Valitse ohjaustapa **Tavoitteet**-näkymässä. **Manual** jättää tavoitteet käyttäjän päätettäviksi. **Collaborative** vertaa tavoitevauhtiin sopivaa energiansaantia seuraavan viikon budjettiin ja antaa sinun jakaa ehdotuksen päiville. **Coached** vertaa sitä treeni- ja lepopohjien tavoitteisiin jakson päiväjakaumalla. Ehdotus säilyttää pohjien kalorien eron ja jakaa makrot lukkojen ja nykyisten suhteiden mukaan. Se koskee vain uusia treeni- ja lepopäiviä huomisesta alkaen.
+
+**Kehitys → Viikkotarkistus** toimii tämän päivän näkymässä riittävällä aineistolla. Voit pitää tavoitteet tai hyväksyä ehdotuksen (enintään 100 kcal/vrk keskimäärin). Seuraava päätös vaatii vähintään viikon ja uutta tietoa. Annokset eivät muutu automaattisesti.
 
 ## Viivakoodit
 

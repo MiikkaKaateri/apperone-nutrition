@@ -49,7 +49,7 @@ nav button[aria-current],#settings[aria-current] {color:var(--ok);border-color:v
 .kcal {font-size:32px;line-height:1.25;letter-spacing:-1px}
 .kcal span {font-weight:500;font-size:16px;color:#d5e4fc;letter-spacing:0}
 .caps {text-transform:uppercase;font-weight:700;color:var(--mut);font-size:11px;letter-spacing:1.35px}
-.macros {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-top:1px solid #ffffff24;margin-top:16px;padding-top:13px;font-size:13px}
+.macros {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;border-top:1px solid #ffffff24;margin-top:16px;padding-top:13px;font-size:13px;overflow-wrap:anywhere}
 .macros b {display:block;font-size:14px;margin:2px 0 6px}
 .macros small {font-size:12px;margin-top:5px}
 .track {background:#07172e88;height:6px;border-radius:8px;overflow:hidden}
@@ -133,13 +133,33 @@ summary + p {margin-top:10px}
 button:disabled {opacity:.32;cursor:default}
 button {overflow-wrap:anywhere}
 nav button {font-size:clamp(10px,2.85vw,13px);min-width:0}
-.quick {color:var(--ok);padding:0 0 4px}
+nav .quick {flex:0 0 72px;color:var(--ok);padding:0 0 4px}
+@media(min-width:620px){nav .quick {flex-basis:124px}}
 .quick svg {color:var(--hd);background:var(--ok);border-radius:50%;padding:6px;width:42px;height:42px;margin:-12px auto 2px;box-shadow:0 0 0 5px var(--hd)}
 .projection {border-top:1px solid #ffffff24;padding-top:10px;margin-top:11px}
 .projection button {background:var(--chip);font-size:13px;flex:none}
 .planbar,.projection,.order,.weekrow,.result {gap:5px}
 .planbar select,.weekrow select {appearance:auto;text-overflow:ellipsis;min-width:0}
 .planbar button {font-size:14px}
+.goalLinks button {font-size:14px;color:var(--blue);padding:0 4px}
+.goalLinks+.card {margin-top:0}
+.targetRow {width:100%;text-align:left}
+button.card.targetRow {padding:13px 14px}
+.targetRow small {margin-top:4px}
+.warning {color:var(--gold)}
+.macroInput {align-items:end}
+.macroInput label:last-child {width:49%}
+.macroInput select {padding:4px;font-size:14px}
+.macroInput input:read-only {background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.budgetRow {display:grid;grid-template-columns:44px 28px minmax(50px,1fr) 101px;align-items:center;text-align:center;gap:4px;margin:4px 0}
+.budgetRow .option {margin:0;justify-content:center;min-height:44px}
+.budgetRow input:disabled {opacity:.55}
+.budgetRow input {padding:4px;text-align:center}
+.budgetRow small {font-size:12px}
+#layoutChoices .option {margin:0;min-height:44px}
+#layoutChoices .order {margin:6px 0}
+#addQuick {width:100%;background:var(--chip);color:var(--ok)}
+[data-summary]:first-child>:is(.projection,.macros) {padding-top:0;margin-top:0;border:0}
 .energy {padding:14px 16px 10px}
 .macros {margin-top:10px;padding-top:10px}
 .mealtools {color:var(--blue);font-size:13px;padding-bottom:6px}

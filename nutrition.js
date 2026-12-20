@@ -45,7 +45,8 @@ function preset(train) {
 }
 
 function freshState() {
-  return {version:4, days:{}, goal:null, products:{}, batches:{}, shop:{train:4,rest:3,checked:[]},
+  return {version:5, days:{}, goal:null, products:{}, batches:{}, shop:{train:4,rest:3,checked:[]},
+    preferences:defaultPreferences(),
     barcodes:{},pace:null,checkIn:null,
     templates:{train:preset(true),rest:preset(false)},recipes:{},favorites:[],recent:[],weekChecks:{}};
 }
@@ -98,8 +99,10 @@ function sum(rows) {
 function totals(day) {
   const rows = portions(day);
   const plan = sum(portions({...day,entries:{}}));
-  const target = plan.map((n,i)=>day.base.goals[i]??n);
-  return {plan,target,eaten:sum(rows.filter(r => r.done)),
+  const target = day.override?.goals ?? plan.map((n,i)=>day.base.goals[i]??n);
+  const extras = (day.quick??[]).map(q=>({values:quickValues(q)}));
+  return {plan,target,eaten:sum([...rows.filter(r => r.done),...extras]),
+    projected:sum([...rows,...extras]),
     menu:sum(rows), complete:rows.some(r=>r.qty>0) && rows.every(r => r.done)};
 }
 function dayKey(d=new Date()) {
@@ -117,6 +120,10 @@ function weekDates(key) {
 function copyDay(source,target) {
   const day = copy(source);
   day.weight = target?.weight ?? null;
+  delete day.quick;
+  delete day.override;
+  delete day.budgetLocked;
+  preserveDayTargets(day,target);
   for (const e of Object.values(day.entries)) e.done = false;
   return day;
 }
@@ -144,7 +151,7 @@ function shopping(state,selected,dates) {
 // Rajattu haku käytännöllisiin annosaskeliin. Jo saavutettua proteiinia ja rasvaa
 // ei lasketa tavoitteen alapuolelle, eikä treeniaterian annoksia pienennetä.
 function balance(day) {
-  const {target,menu} = totals(day);
+  const {target,projected:menu} = totals(day);
   const candidates = portions(day).filter(r=>!r.done && r.qty>0);
   const score = values=>values.reduce((sum,n,i)=>{
     const error = (n-target[i])/Math.max(target[i],[500,40,60,20][i]);
@@ -234,7 +241,7 @@ function parseBackup(text) {
     data.products = {};
   }
   const legacy = data?.version===2;
-  assert((legacy || data?.version===3 || data?.version===4) && weight(data.goal) && record(data.days) && record(data.batches) && record(data.products));
+  assert([2,3,4,5].includes(data?.version) && weight(data.goal) && record(data.days) && record(data.batches) && record(data.products));
   if (legacy) {
     const defaults = freshState();
     data.version = 3;
@@ -264,9 +271,21 @@ function parseBackup(text) {
       && range(r.servings,1,1000) && Array.isArray(r.items) && r.items.length);
     for (const item of r.items) checkItem(item,true);
   }
+  function checkTargets(config,base=false) {
+    assert(record(config) && Array.isArray(config.goals) && config.goals.length===4
+      && config.goals.every((g,i)=>(base && !config.rules && g===null) || range(g,0,i?5000:30000)));
+    if (config.rules===undefined) return;
+    assert(Array.isArray(config.rules) && config.rules.length===3 && config.goals[0]>0);
+    for (const rule of config.rules) {
+      assert(rule===null || (record(rule) && ["g","%","kg"].includes(rule.unit)
+        && range(rule.amount,0,rule.unit==="%"?100:5000) && (rule.unit!=="kg" || range(rule.kg,1,999))));
+    }
+    const result = calculateMacros(config.goals,config.rules);
+    assert(!result.error && result.goals.every((v,i)=>Math.abs(v-config.goals[i])<0.001));
+  }
   function checkBase(base) {
-    assert(record(base) && name(base.name) && typeof base.train==="boolean" && Array.isArray(base.goals)
-      && base.goals.length===4 && base.goals.every((g,i)=>g===null || range(g,0,i?5000:30000))
+    checkTargets(base,true);
+    assert(name(base.name) && typeof base.train==="boolean"
       && Array.isArray(base.meals) && base.meals.length);
     for (const m of base.meals) {
       assert(record(m) && name(m.name) && ["sunrise","sun","bolt","dish","moon"].includes(m.icon)
@@ -291,6 +310,22 @@ function parseBackup(text) {
     data.barcodes = {};
     data.pace = null;
     data.checkIn = null;
+  }
+  if (data.version===4) {
+    data.version = 5;
+    data.preferences = defaultPreferences();
+    if (data.pace!==null) data.preferences.mode = "coached";
+  }
+  const pref = data.preferences;
+  assert(record(pref) && Object.hasOwn(modes,pref.mode) && typeof pref.mode==="string");
+  assert(Array.isArray(pref.ranges) && pref.ranges.length===4 && pref.ranges.every((bounds,i)=>
+    Array.isArray(bounds) && bounds.length===2 && bounds.every(n=>n===null || range(n,0,i?5000:30000)) &&
+    (bounds.includes(null) || bounds[0]<=bounds[1])));
+  for (const group of ["home","metrics"]) {
+    const keys = Object.keys(layoutLabels[group]), rows = pref[group];
+    assert(Array.isArray(rows) && rows.length===keys.length &&
+      rows.every(r=>record(r) && keys.includes(r.id) && typeof r.show==="boolean") &&
+      new Set(rows.map(r=>r.id)).size===keys.length);
   }
   assert(record(data.barcodes) && (data.pace===null || paces.includes(data.pace)));
   const linked = new Set();
@@ -321,6 +356,15 @@ function parseBackup(text) {
     }
     assert(templateId(day.template));
     checkBase(day.base);
+    if (day.override!==undefined) checkTargets(day.override);
+    assert(day.budgetLocked===undefined || typeof day.budgetLocked==="boolean");
+    if (day.quick!==undefined) {
+      assert(Array.isArray(day.quick));
+      for (const q of day.quick) {
+        assert(record(q) && name(q.name) && Array.isArray(q.values) && q.values.length===4
+          && q.values.every((v,i)=>v===null || range(v,0,i?5000:30000)) && range(quickValues(q)[0],0.01,30000));
+      }
+    }
     for (const [id,e] of Object.entries(day.entries)) {
       const [meal,index] = id.split("-");
       // Vanha päivätyypin vaihto jätti treenivälipalan lepopäivälle piiloon.

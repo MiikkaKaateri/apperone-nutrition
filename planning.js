@@ -4,7 +4,7 @@ const labels = ["Energia (kcal)","Proteiini (g)","Hiilihydraatit (g)","Rasva (g)
 const summary = values=>`${fmt(values[0])} kcal · ${macros(values)}`;
 const atDate = key=>state.days[key]??newDay(state);
 const mealName = (day,i)=>day.base.meals[i]?.name??"Muut syömiset";
-const hasChecks = day=>day && portions(day).some(r=>r.done);
+const hasChecks = day=>day && (day.quick?.length || portions(day).some(r=>r.done));
 const dateLabel = key=>new Date(key+"T12:00:00").toLocaleDateString("fi-FI");
 
 function templateSelect(key,day) {
@@ -24,6 +24,7 @@ function applyPlan(key,id) {
       !confirm(`Korvataanko ${dateLabel(key)} muokatut ateriat? Paino säilyy.`)) return false;
   const day = newDay(state,id);
   day.weight = previous?.weight??null;
+  preserveDayTargets(day,previous);
   state.days[key] = day;
   lastMeal = null;
   expanded.clear();
@@ -63,8 +64,8 @@ function planEditor() {
   return `<div class="line spread heading"><h2>Muokkaa pohjaa</h2><button class="soft" data-view="plans">Peru</button></div>
     <section class="card"><label>Pohjan nimi<input id="planName" maxlength="80" value="${escapeText(base.name)}"></label>
     <label class="option"><input type="checkbox" id="planType" ${base.train?"checked":""} ${["train","rest"].includes(id)?"disabled":""}>Treenipäivä</label>
-    <h3>Päivän tavoitteet</h3><p class="hint">Tyhjä kenttä = lasketaan pohjan annoksista.</p>
-    <div class="pair">${labels.map((l,i)=>`<label>${l}<input data-goal="${i}" inputmode="decimal" value="${escapeText(String(base.goals[i]??""))}" placeholder="${fmt(plan[i],1)}"></label>`).join("")}</div>
+    <h3>Päivän tavoitteet</h3><p class="hint">${base.rules?"Automaattinen jako on käytössä. Muokkaa lukkoja Tavoitteet-näkymässä.":"Tyhjä kenttä = lasketaan pohjan annoksista."}</p>
+    <div class="pair">${labels.map((l,i)=>`<label>${l}<input data-goal="${i}" ${base.rules?"disabled":""} inputmode="decimal" value="${escapeText(String(base.rules?decimal(base.goals[i]):base.goals[i]??""))}" placeholder="${fmt(plan[i],1)}"></label>`).join("")}</div>
     <p class="hint">Ateriat: ${summary(plan)}</p></section>
     ${base.meals.map((m,i)=>`<section class="card compact">
       <div class="line"><input class="grow" aria-label="Aterian nimi" data-mealname="${i}" maxlength="80" value="${escapeText(m.name)}">${reorder(i,base.meals.length,i)}</div>
@@ -103,17 +104,20 @@ function calendar() {
   const days = dates.map(atDate);
   const stats = days.map(totals);
   const total = stats.reduce((n,t)=>n+t.menu[0],0);
+  const budget = stats.reduce((n,t)=>n+Math.round(t.target[0]),0);
   const eaten = stats.reduce((n,t)=>n+t.eaten[0],0);
   const done = stats.filter(t=>t.complete);
   return `${weekBar()}<div class="card">
-    <div class="caps">Viikon suunnitelma</div><h2>${fmt(total)} kcal · ${fmt(total/7)} / pv</h2>
+    <div class="caps">Viikon tavoite</div><h2>${fmt(budget)} kcal · ${fmt(budget/7)} / pv</h2>
+    <p>Suunnitelma ${fmt(total)} kcal · ${fmt(total/7)} / pv</p>
     <small>Syöty ${fmt(eaten)} kcal · ${done.length?fmt(mean(done.map(t=>t.eaten[0])))+" kcal / valmis päivä":"Ei valmiita päiviä"}</small>
+    <button class="btn" id="weekBudget">Viikkobudjetti ja lukot</button>
     </div><div class="card compact">${dates.map((key,i)=>`<div class="line weekrow ${date===key?"selected":""}">
       <button data-jump="${key}" class="textleft">${["Ma","Ti","Ke","To","Pe","La","Su"][i]} ${shortDate(key)}
-      <small>${fmt(stats[i].eaten[0])} / ${fmt(stats[i].menu[0])}</small></button>
+      <small>${fmt(stats[i].eaten[0])} / ${fmt(stats[i].target[0])}</small></button>
       ${templateSelect(key,days[i])}<button data-jump="${key}" aria-label="Avaa ${dateLabel(key)}">${stats[i].complete?icon("check"):icon("right")}</button>
       </div>`).join("")}</div>
-    <small>Syöty / suunniteltu (kcal). Avaa päivä sen nimestä. Oletus on treenipohja.</small>
+    <small>Syöty / tavoite (kcal). Avaa päivä sen nimestä. Oletus on treenipohja.</small>
     <button class="btn" id="weekShop">Viikon kauppalista</button>
     <button class="btn alt" id="copyWeek">Kopioi seuraavalle viikolle</button>
     <button class="btn alt" data-view="plans">Muokkaa ruokavaliopohjia</button>`;
@@ -135,7 +139,7 @@ function copyDialog(meal) {
     <label>Lähdepäivä<input type="date" id="fromDate" value="${from}" ${whole?"":"disabled"}></label>
     <label>Kohdepäivä<input type="date" id="toDate" value="${initial}"></label>
     ${whole?"":`<label>Lisää aterialle<select id="toMeal"></select></label>`}
-    <p class="hint">${whole?"Kopioi ateriat ja pohjan tavoitteet. Kohteen paino säilyy. Kuitattua päivää ei korvata.":"Ruoat lisätään nykyisten lisäksi."} Kuittauksia ei kopioida.</p>`;
+    <p class="hint">${whole?"Kopioi ateriat ja pohjan tavoitteet. Kohteen paino ja päiväkohtainen tavoite säilyvät. Kuitattua päivää ei korvata.":"Ruoat lisätään nykyisten lisäksi."} Kuittauksia ja pikakirjauksia ei kopioida.</p>`;
   openEditor(whole?"Kopioi päivä":"Kopioi ateria",html,()=>{
     const source = $("#fromDate").value, dest = $("#toDate").value;
     if (![source,dest].every(s=>/^[1-9]\d{3}-\d\d-\d\d$/.test(s)) || source===dest) return "Valitse kaksi eri päivää.";

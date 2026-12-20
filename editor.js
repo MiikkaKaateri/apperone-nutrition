@@ -99,6 +99,36 @@ function remember(item) {
   state.recent = [{food:item.food,qty:item.qty},...state.recent.filter(r=>r.food!==item.food)].slice(0,15);
 }
 let lastMeal = null;
+function quickEntry(index) {
+  const day = current(), previous = day.quick?.[index];
+  openEditor("Pikakirjaus",`<p class="hint">${dateLabel(date)} · Vain syötyihin. Jätä energia tyhjäksi, jos lasket sen makroista (4 / 4 / 9 kcal/g).</p>
+    <label>Nimi (valinnainen)<input id="quickName" maxlength="80" placeholder="Pikakirjaus" value="${escapeText(previous?.name??"")}"></label>
+    <div class="pair">${labels.map((l,i)=>`<label>${l}<input id="quick${i}" inputmode="decimal" value="${decimal(previous?.values[i])}"></label>`).join("")}</div>
+    <p id="quickPreview" class="mint"></p>`,()=>{
+    const item = read();
+    if (!item) return "Anna positiivinen energiamäärä tai makroja. Enintään 30 000 kcal ja 5 000 g / makro.";
+    day.quick ??= [];
+    day.quick[index??day.quick.length] = item;
+    state.days[date] = day;
+    notify(`Kirjattu ${fmt(quickValues(item)[0])} kcal päivälle ${shortDate(date)}.`);
+  },previous?()=>day.quick.splice(index,1):null,"Poista pikakirjaus");
+  function read() {
+    const values = labels.map((_,i)=>{
+      const input = $(`#quick${i}`);
+      return input.value===""?null:number(input,0,i?5000:30000)??NaN;
+    });
+    const item = {name:$("#quickName").value.trim()||"Pikakirjaus",values};
+    const kcal = quickValues(item)[0];
+    return !values.some(Number.isNaN) && kcal>=0.01 && kcal<=30000?item:null;
+  }
+  function preview() {
+    const item = read();
+    $("#quickPreview").textContent = item?`Syötyihin: ${summary(quickValues(item))}`:"Anna kalorit ja/tai makrot.";
+  }
+  $("#editor form").oninput = preview;
+  preview();
+  $("#quick0").focus();
+}
 function editPortion(meal,row,mode="day",initial) {
   const day = current(), daily = mode==="day", ingredient = mode==="ingredient";
   const rice = daily ? day.rice : factor(state,"rice");
@@ -113,6 +143,7 @@ function editPortion(meal,row,mode="day",initial) {
     `<p class="hint">${ingredient?"Reseptin ainesosa":daily?shortDate(date)+" · "+escapeText(mealName(day,meal)):"Pohja · "+escapeText(draftPlan.base.meals[meal].name)}</p>`}
     ${scannerPanel()}
     <div id="searchPanel">
+      ${daily && !row?`<button type="button" id="addQuick" class="soft">Pikakirjaus · kcal / makrot</button>`:""}
       <div class="line"><input id="foodSearch" class="grow" aria-label="Hae ruokaa" placeholder="Hae nimellä" type="search" autocomplete="off">
       <button type="button" id="barcode" class="soft"><span aria-hidden="true"></span>Viivakoodi</button></div>
       <div id="results"></div>
@@ -252,7 +283,10 @@ function editPortion(meal,row,mode="day",initial) {
     const button = event.target.closest("button");
     if (!button) return;
     const {pick,star:id,instant} = button.dataset;
-    if (id) {
+    if (button.id==="addQuick") {
+      $("#editor").close();
+      quickEntry();
+    } else if (id) {
       toggleFavorite(id);
       if (selected) $("#pickedStar").innerHTML = star(id);
       else search();
@@ -276,6 +310,8 @@ function editPortion(meal,row,mode="day",initial) {
   show();
 }
 document.addEventListener("click",event=>{
+  const quick = event.target.closest("[data-quick]");
+  if (quick) return quickEntry(+quick.dataset.quick);
   if (!event.target.closest("#quick")) return;
   if (draftPlan || draftRecipe) return notify("Tallenna tai sulje muokkaus ennen päiväkirjaan lisäämistä.");
   const day = current();

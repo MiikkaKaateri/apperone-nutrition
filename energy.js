@@ -46,30 +46,43 @@ function expenditure(data,end) {
 function weeklyReview(data,asOf,now) {
   const report = expenditure(data,asOf);
   const previous = expenditure(data,shift(asOf,-7));
-  const targets = ["train","rest"].map(id=>totals(newDay(data,id)).target[0]);
-  const result = {report,previous,targets,change:0};
+  const configs = ["train","rest"].map(id=>targetConfig(newDay(data,id)));
+  const targets = configs.map(c=>c.goals[0]);
+  const mode = data.preferences.mode;
+  const budget = mode==="collaborative"?weekDates(shift(now,7)).reduce((n,k)=>
+    n+Math.round(totals(data.days[k]??newDay(data)).target[0]),0):null;
+  const result = {report,previous,configs,budget,change:0};
   if (!report.end) return result;
   const last = data.checkIn;
-  if (asOf!==now) result.reason = "Viikkotarkistus on käytettävissä tämän päivän näkymässä.";
+  if (mode==="manual") result.reason = "Manual: päätät tavoitteistasi itse.";
+  else if (asOf!==now) result.reason = "Viikkotarkistus on käytettävissä tämän päivän näkymässä.";
   else if (last && (now<shift(last.date,7) || report.end<shift(last.end,7)))
     result.reason = `Tarkistus tehty ${shortDate(last.date)} (${last.change?`${last.change>0?"+":""}${last.change} kcal`:"tavoite säilytettiin"}). Seuraava aikaisintaan ${dateLabel(shift(last.date,7))}, kun on kertynyt viikko uutta tietoa.`;
   else if (report.uncertain) result.reason = "Painon vaihtelu tai tulos on poikkeuksellinen. Jatka kirjaamista ennen säätöä.";
   else if (data.pace===null) result.reason = "Valitse tavoitevauhti nähdäksesi ehdotuksen.";
   else {
-    const current = targets[0]*report.trainShare+targets[1]*(1-report.trainShare);
+    const current = budget!==null?budget/7:targets[0]*report.trainShare+targets[1]*(1-report.trainShare);
     const desired = report.tdee+data.pace*energyPerKg/7;
     const diff = desired-current;
     const change = Math.abs(diff)<50?0:Math.min(100,Math.max(-100,Math.round(diff/25)*25));
-    if (targets.some(n=>n+change<1500 || n+change>7000) || Math.abs(diff)>700)
+    if ((mode==="collaborative"?[current]:targets).some(n=>n+change<1500 || n+change>7000) || Math.abs(diff)>700)
       result.reason = "Tavoitteet ja arvio ovat liian kaukana toisistaan tai säätö olisi laskentarajojen ulkopuolella. Tarkista pohjat ja kirjaukset.";
-    else result.change = change;
+    else {
+      result.change = change;
+      if (mode==="coached" && change) {
+        result.proposals = configs.map(c=>calculateMacros([c.goals[0]+change,...c.goals.slice(1)],c.rules??[null,null,null]));
+        const invalid = result.proposals.find(p=>p.error);
+        if (invalid) result.reason = invalid.error;
+      }
+    }
   }
   return result;
 }
 
 function energyReview() {
   if (date>dayKey()) return `<section class="card"><h3>Kulutusarvio</h3><p>Tulevalle päivälle ei lasketa kulutusarviota.</p></section>`;
-  const {report:r,previous,targets,change,reason} = weeklyReview(state,date,dayKey());
+  const review = weeklyReview(state,date,dayKey());
+  const {report:r,previous} = review;
   const signed = (v,d=0)=>Math.abs(v)<0.5*10**-d?"0":(v>0?"+":"")+fmt(v,d);
   const coverage = `<small>${r.n} / 21 täyttä ruokapäivää · ${r.weights} aamupainoa</small>`;
   if (!r.end) {
@@ -81,7 +94,6 @@ function energyReview() {
       <small>Suunnitelmaa tai osittaista päivää ei lasketa syödyksi.</small></section>`;
   }
   const delta = previous.end?r.tdee-previous.tdee:null;
-  const locked = date!==dayKey() || (state.checkIn && date<shift(state.checkIn.date,7));
   return `<section class="card"><div class="caps">Keskikulutus · TDEE</div>
     <div class="kcal"><b>${fmt(r.tdee)}</b> <span>kcal / vrk</span></div>
     <small>${shortDate(r.start)}–${shortDate(r.end)} aamujen välillä · ${delta===null?"viikkovertailua ei vielä ole":`viikossa ${signed(delta)} kcal/vrk`}</small>
@@ -93,22 +105,23 @@ function energyReview() {
     </div>${coverage}
     <details><summary>Miten arvio lasketaan?</summary><p class="hint">Vertaamme jakson ensimmäisen ja viimeisen seitsemän aamun keskipainoja ja painotamme toteutunutta energiansaantia samalle aikavälille. Painokilon muutosta vastaa laskennassa noin 7 700 kcal. Epävarmuuteen vaikuttavat seurannan pituus, mittausten määrä ja painon vaihtelu. Nesteet ja kirjausvirheet voivat vääristää tulosta. Tämä ei ole mitattu kulutus.</p></details></section>
     <section class="card"><h3>Viikkotarkistus</h3>
-    <label>Tavoitevauhti<select id="pace" ${locked?"disabled":""}>
-      <option value="">Valitse vauhti</option>${paces.map(p=>`<option value="${p}" ${p===state.pace?"selected":""}>${p===0?"Painon ylläpito":`${signed(p,1)} kg / viikko`}</option>`).join("")}</select></label>
-    <p class="hint">Miinus tarkoittaa painon laskua. Muutos on enintään 100 kcal/vrk viikossa.</p>
-    <div class="line spread log"><b>Pohja</b><small>Nykyinen → ehdotus</small></div>
-    ${targets.map((n,i)=>`<div class="line spread log"><span class="grow">${escapeText(state.templates[i?"rest":"train"].name)}</span><b>${fmt(n)} → ${reason?"–":fmt(n+change)} kcal</b></div>`).join("")}
-    ${reason?`<p class="hint">${reason}</p>`:`<p>${change?`${signed(change)} kcal molempiin pohjiin.`:"Pidä nykyiset tavoitteet."}</p>
-      <small>Vain uusien treeni- ja lepopäivien energiatavoitteet muuttuvat. Tallennetut päivät, omat pohjat, makrot ja annokset pysyvät ennallaan.</small>
-      ${change?`<button class="btn" id="acceptEnergy">Hyväksy ehdotus</button>`:""}
-      <button class="btn alt" id="keepEnergy">Pidä nykyiset tavoitteet</button>`}</section>`;
+    <div class="line spread"><span class="grow">${modes[state.preferences.mode][0]}
+    <small>${state.pace===null?"Ei tavoitevauhtia":signed(state.pace,1)+" kg / viikko"}</small></span>
+    <button class="soft" data-view="goals">Tavoitteet</button></div>${reviewPanel(review)}</section>`;
 }
-document.addEventListener("change",event=>{
-  if (event.target.id!=="pace") return;
-  state.pace = event.target.value===""?null:Number(event.target.value);
-  save();
-  $("#trends").innerHTML = progressStats();
-});
+function reviewPanel({reason,change,configs,proposals,budget}) {
+  if (reason) return `<p class="hint">${reason}</p>`;
+  const collaborative = state.preferences.mode==="collaborative";
+  return `<p class="hint">Muutos enintään 100 kcal/vrk viikossa.</p>
+    ${collaborative?`<b>Ensi viikko ${shortDate(nextMonday())} alkaen</b>
+      <p>${fmt(budget)} → ${fmt(budget+change*7)} kcal</p>
+      <small>Voit lukita päiviä ja jakaa budjetin ennen hyväksyntää. Pysyvät tavoitteet eivät muutu.</small>`:
+    configs.map((c,i)=>`<div class="log"><b>${escapeText(state.templates[i?"rest":"train"].name)}</b>
+      <small>Nyt: ${summary(c.goals)}</small>${change?`<p class="mint">Ehdotus: ${summary(proposals[i].goals)}</p>`:""}</div>`).join("")+
+      `<small>Uusille treeni- ja lepopäiville huomisesta alkaen. Makrot jaetaan nykyisessä suhteessa lukot säilyttäen. Tallennetut päivät ja annokset eivät muutu.</small>`}
+    ${change?`<button class="btn" id="acceptEnergy">${collaborative?"Esikatsele ja jaa budjetti":"Hyväksy ehdotus"}</button>`:"<p>Nykyinen tavoite sopii arvioon.</p>"}
+    <button class="btn alt" id="keepEnergy">Pidä nykyiset tavoitteet</button>`;
+}
 document.addEventListener("click",event=>{
   const id = event.target.closest("button")?.id;
   if (!["acceptEnergy","keepEnergy"].includes(id)) return;
@@ -116,8 +129,9 @@ document.addEventListener("click",event=>{
   if (!review.report.end || review.reason || locked) return;
   const change = id==="acceptEnergy"?review.change:0;
   if (change) {
+    if (state.preferences.mode==="collaborative") return budgetDialog(nextMonday(),true);
     state.days[now] ??= newDay(state);
-    ["train","rest"].forEach((key,i)=>state.templates[key].goals[0]=review.targets[i]+change);
+    ["train","rest"].forEach((key,i)=>setTemplateTargets(key,review.proposals[i],null));
   }
   state.checkIn = {date:now,end:review.report.end,change};
   save();
