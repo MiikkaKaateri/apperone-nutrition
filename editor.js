@@ -53,8 +53,7 @@ function openEditor(title,body,onSave,onRemove,removeLabel) {
     onRemove();
     close();
   };
-  dialog.showModal();
-  dialog.scrollTop = 0;
+  editorViewport.show();
 }
 const productError = "Anna nimi, energia (0–1 000 kcal) ja kaikki makrot (0–100 g) enintään kahdella desimaalilla.";
 function editProduct(id) {
@@ -127,7 +126,7 @@ function quickEntry(index) {
   }
   $("#editor form").oninput = preview;
   preview();
-  $("#quick0").focus();
+  $("#quick0").focus({preventScroll:true});
 }
 function editPortion(meal,row,mode="day",initial) {
   const day = current(), daily = mode==="day", ingredient = mode==="ingredient";
@@ -284,7 +283,6 @@ function editPortion(meal,row,mode="day",initial) {
     if (!button) return;
     const {pick,star:id,instant} = button.dataset;
     if (button.id==="addQuick") {
-      $("#editor").close();
       quickEntry();
     } else if (id) {
       toggleFavorite(id);
@@ -298,7 +296,7 @@ function editPortion(meal,row,mode="day",initial) {
       selected = {food:"new",qty:100};
       fillProduct([]);
       show();
-      $("#productName").focus();
+      $("#productName").focus({preventScroll:true});
     } else if (button.id==="pickAgain") {
       selected = null;
       barcode = "";

@@ -5,6 +5,8 @@ Suomenkielinen, puhelimeen asennettava ruokapäiväkirja. Avaa [sovellus](https:
 - iPhone: Safari → Jaa → Lisää Koti-valikkoon.
 - Android: Chrome → ⋮ → Lisää aloitusnäyttöön → Asenna.
 
+Puhelimessa näppäimistön avaaminen sovittaa lomakkeen näkyvälle alueelle. Pitkää lomaketta voi vierittää taustasta erillään. Alavalikko palaa näkyviin, kun suljet näppäimistön.
+
 Valitse päivä ja pohja. Avaa ateria sen nimestä ja kuittaa syödyt ruoat ympyrästä. Päivän **suunnitelma** lasketaan kaikista päivän annoksista, **syöty** vain kuitatuista ja **jäljellä** tavoitteen ja syödyn erotuksesta. Riisi, liha ja kala merkitään päiväkirjaan kypsinä.
 
 ## Päiväkirja ja suunnittelu

@@ -85,7 +85,7 @@ dialog .pair label {margin-top:0}
 dialog .option {font-size:15px;min-height:40px;color:var(--fg)}
 #editWarning {color:var(--gold)}
 #editor select {text-overflow:ellipsis}
-body:has(dialog[open]) {overflow:hidden}
+html:has(dialog[open]),body:has(dialog[open]) {overflow:hidden;overscroll-behavior:none}
 .amount {width:70px;text-align:center}
 .amount input {text-align:center;padding:4px}
 .pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -152,7 +152,7 @@ button.card.targetRow {padding:13px 14px}
 .warning {color:var(--gold)}
 .macroInput {align-items:end}
 .macroInput label:last-child {width:49%}
-.macroInput select {padding:4px;font-size:14px}
+.macroInput select {padding:4px}
 .macroInput input:read-only {background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
 .budgetRow {display:grid;grid-template-columns:44px 28px minmax(50px,1fr) 101px;align-items:center;text-align:center;gap:4px;margin:4px 0}
 .budgetRow .option {margin:0;justify-content:center;min-height:44px}
@@ -176,11 +176,18 @@ button.card.targetRow {padding:13px 14px}
 .compact {padding:12px}
 .compact .log {padding:6px 0}
 .sticky {position:sticky;bottom:calc(81px + env(safe-area-inset-bottom));box-shadow:0 4px 12px #07112088}
-input,select,button {scroll-margin-block:12px 160px}
+html {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+input,select,button {scroll-margin-block:12px}
 .measurements {margin-top:12px}
 .ingredient {width:100%}
 #toast {position:fixed;z-index:10;bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 16px;background:white;color:var(--hd);border-radius:13px;box-shadow:0 2px 16px #0006;pointer-events:none}
 dialog {border-radius:22px 22px 0 0;max-height:94dvh;width:min(100%,520px);margin:auto auto 0;padding:15px 16px calc(14px + env(safe-area-inset-bottom))}
+.keyboard {scroll-padding-bottom:0}
+.keyboard nav {visibility:hidden}
+.keyboard .sticky {position:static}
+.keyboard:not(:has(dialog[open])) body {padding-bottom:calc(86px + var(--keyboard-gap) + env(safe-area-inset-bottom))}
+.keyboard dialog[open] {position:fixed;inset:var(--visible-top) 0 auto;margin:0 auto;height:var(--visible-height);max-height:var(--visible-height);overflow-y:auto;padding-bottom:16px}
+.keyboard #results {max-height:none;overflow:visible}
 .destination,#foodSearch {margin:9px 0}
 #results {max-height:44vh;max-height:44dvh;overflow-y:auto;overscroll-behavior:contain}
 #results .caps {padding:9px 0 5px}
