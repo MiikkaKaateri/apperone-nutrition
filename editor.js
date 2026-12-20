@@ -7,7 +7,7 @@ function productList() {
   return `<section class="card"><h3>Omat ruoat</h3>
     <p class="hint">Muutokset koskevat ruokaluetteloa. Vanhat kirjaukset säilyttävät nimensä ja ravintoarvonsa.</p>
     ${Object.entries(state.products).map(([id,p])=>`<div class="line log">
-      <div class="grow"><b>${escapeText(p[0])}</b><small>${fmt(p[1],2)} kcal / 100 g</small></div>
+      <div class="grow"><b>${escapeText(p[0])}</b><small>${fmt(p[1],2)} kcal / 100 g</small><small>${productCode(id)}</small></div>
       <button class="soft" data-product="${id}">Muokkaa</button></div>`).join("")}
     <button class="btn alt" data-product="new">+ Luo oma ruoka</button></section>`;
 }
@@ -26,17 +26,22 @@ function readProduct() {
 }
 function openEditor(title,body,onSave,onRemove,removeLabel) {
   const dialog = $("#editor");
+  dialog.stopScanner?.();
   dialog.innerHTML = `<form><div class="line spread"><h2 id="editTitle">${title}</h2>
     <button type="button" class="soft" id="cancel">Peru</button></div>
     ${body}<p id="editWarning" role="alert"></p>
     <button type="submit" class="btn" id="saveEdit">Tallenna</button>
     ${onRemove?`<button type="button" class="btn alt" id="remove">${removeLabel}</button>`:""}</form>`;
   const close = ()=>{
+    dialog.stopScanner?.();
     dialog.close();
     save();
     render();
   };
-  $("#cancel").onclick = ()=>dialog.close();
+  $("#cancel").onclick = ()=>{
+    dialog.stopScanner?.();
+    dialog.close();
+  };
   $("#editor form").onsubmit = event=>{
     event.preventDefault();
     const error = onSave();
@@ -54,11 +59,18 @@ function openEditor(title,body,onSave,onRemove,removeLabel) {
 const productError = "Anna nimi, energia (0–1 000 kcal) ja kaikki makrot (0–100 g) enintään kahdella desimaalilla.";
 function editProduct(id) {
   const product = state.products[id];
-  openEditor(product?"Muokkaa omaa ruokaa":"Uusi oma ruoka",productFields(product),()=>{
+  const codeField = `<label>Viivakoodi (valinnainen)<input inputmode="numeric" maxlength="20" id="productCode" value="${productCode(id)}"></label>`;
+  openEditor(product?"Muokkaa omaa ruokaa":"Uusi oma ruoka",productFields(product)+codeField,()=>{
     const values = readProduct();
     if (!values) return productError;
-    state.products[product?id:`own-${crypto.randomUUID()}`] = values;
-  },product?()=>delete state.products[id]:null,"Poista ruokaluettelosta");
+    const key = product?id:uid("own");
+    const error = linkProduct(key,$("#productCode").value);
+    if (error) return error;
+    state.products[key] = values;
+  },product?()=>{
+    delete state.barcodes[productCode(id)];
+    delete state.products[id];
+  }:null,"Poista ruokaluettelosta");
 }
 function storedFood({food,qty,snapshot,recipe}) {
   const item = {food,qty};
@@ -99,12 +111,15 @@ function editPortion(meal,row,mode="day",initial) {
   }
   const html = `${daily && !row?`<div class="line destination"><b>${shortDate(date)}</b><select class="grow" id="destination" aria-label="Ateria">${mealOptions(day,meal)}</select></div>`:
     `<p class="hint">${ingredient?"Reseptin ainesosa":daily?shortDate(date)+" · "+escapeText(mealName(day,meal)):"Pohja · "+escapeText(draftPlan.base.meals[meal].name)}</p>`}
+    ${scannerPanel()}
     <div id="searchPanel">
-      <input id="foodSearch" aria-label="Hae ruokaa" placeholder="Hae ruokaa${ingredient?"":" tai reseptiä"}" type="search" autocomplete="off">
+      <div class="line"><input id="foodSearch" class="grow" aria-label="Hae ruokaa" placeholder="Hae nimellä" type="search" autocomplete="off">
+      <button type="button" id="barcode" class="soft"><span aria-hidden="true"></span>Viivakoodi</button></div>
       <div id="results"></div>
       <button type="button" class="mint" id="createFood">+ Luo oma ruoka</button></div>
     <div id="selection" hidden>
       <div class="line"><b id="picked" class="grow"></b><span id="pickedStar"></span><button type="button" id="pickAgain" class="soft">Vaihda</button></div>
+      <div id="codeInfo" hidden><p id="codeMessage" class="hint"></p><small>${attribution}</small></div>
       ${productFields()}
       <div class="line"><label class="grow"><span id="amountLabel">Määrä (g)</span><input inputmode="decimal" id="editQty"></label>
         <label class="grow" id="unitBox">Yksikkö<select id="unit"></select></label></div>
@@ -112,6 +127,7 @@ function editPortion(meal,row,mode="day",initial) {
       ${daily?`<label class="option"><input type="checkbox" id="eaten" ${row&&!row.done?"":"checked"}>Merkitse syödyksi</label>`:""}
     </div>`;
   let selected = row?storedFood(row):initial?choice(initial):null;
+  let barcode = "", linkedId = null;
   if (initial && selected.recipe) selected.qty = selected.recipe.mass/selected.recipe.servings;
   function getItem() {
     if (!selected) return null;
@@ -133,7 +149,11 @@ function editPortion(meal,row,mode="day",initial) {
     if (item.food==="new" && !item.snapshot) return productError;
     if (!item.qty || item.qty>10000) return "Anna positiivinen määrä (enintään 100 kpl tai 10 000 g).";
     if (item.food==="new") {
-      item.food = uid("own");
+      item.food = linkedId??uid("own");
+      if (barcode) {
+        const error = linkProduct(item.food,barcode);
+        if (error) return error;
+      }
       state.products[item.food] = [...item.snapshot];
     }
     if (!daily) {
@@ -187,6 +207,8 @@ function editPortion(meal,row,mode="day",initial) {
   }
   function show() {
     $("#searchPanel").hidden = !!selected;
+    $("#codeInfo").hidden = !barcode;
+    $("#saveEdit").textContent = barcode && daily?"Tallenna tuote ja kirjaus":"Tallenna";
     $("#selection").hidden = $("#saveEdit").hidden = !selected;
     if ($("#remove")) $("#remove").hidden = !selected;
     $("#editWarning").textContent = "";
@@ -197,7 +219,7 @@ function editPortion(meal,row,mode="day",initial) {
     }
     const {food,recipe,snapshot,qty} = selected;
     $("#productFields").hidden = food!=="new";
-    $("#picked").textContent = food==="new"?"Uusi oma ruoka":snapshot?.[0]??recipe?.name??title(food);
+    $("#picked").textContent = barcode || (food==="new"?"Uusi oma ruoka":snapshot?.[0]??recipe?.name??title(food));
     $("#pickedStar").innerHTML = choices.includes(food)?star(food):"";
     const convertible = ingredient && yields[food];
     $("#unitBox").hidden = !recipe && !convertible;
@@ -211,6 +233,18 @@ function editPortion(meal,row,mode="day",initial) {
     $("#editQty").value = String(Math.round((useServings?servings:qty)*100)/100).replace(".",",");
     preview();
   }
+  function fillProduct(values) {
+    $("#productName").value = values[0]??"";
+    for (let i=0;i<4;i++) $(`#nutrient${i}`).value = String(values[i+1]??"").replace(".",",");
+  }
+  attachScanner((code,id,values,message)=>{
+    barcode = code;
+    linkedId = id;
+    selected = {food:"new",qty:state.recent.find(r=>r.food===id)?.qty||100};
+    fillProduct(values);
+    $("#codeMessage").textContent = message+" Tallennus päivittää myös omat ruoat.";
+    show();
+  });
   $("#foodSearch").oninput = search;
   $("#foodSearch").onkeydown = e=>{if (e.key==="Enter") {e.preventDefault();$("#results [data-pick]")?.click();}};
   $("#editor form").oninput = preview;
@@ -228,10 +262,13 @@ function editPortion(meal,row,mode="day",initial) {
       if (instant) $("#saveEdit").click();
     } else if (button.id==="createFood") {
       selected = {food:"new",qty:100};
+      fillProduct([]);
       show();
       $("#productName").focus();
     } else if (button.id==="pickAgain") {
       selected = null;
+      barcode = "";
+      linkedId = null;
       $("#foodSearch").value = "";
       show();
     }

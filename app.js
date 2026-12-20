@@ -179,11 +179,12 @@ function progressStats() {
     <div><small>Viikkomuutos</small><b>${delta===null?"–":(delta>0?"+":"")+fmt(delta,2)+" kg"}</b><small>vs. edeltävät 7 päivää</small></div></div>
     <h3>Paino · 28 päivää</h3>${chart(points)}
     <p class="hint">${forecast}</p></section>
+    <div id="expenditure">${energyReview()}</div>
     <section class="card"><h3>Energia ja paino</h3><p class="hint">Päiväkeskiarvot: syöty / tavoite. Energiaan lasketaan vain kokonaan kuitatut päivät.</p>
     ${weeks.map(w=>`<div class="line spread log"><span>${shortDate(w.start)}–${shortDate(w.key)}
       <small>${w.days}/7 päivää</small></span><span><b>${w.days?`${fmt(w.kcal)} / ${fmt(w.goal)} kcal`:"–"}</b>
       <small>${w.count?`${fmt(w.average,2)} kg · ${w.count} mittausta`:"Ei punnituksia"}</small></span></div>`).join("")}</section>
-    <section class="card"><h3>Energiataso</h3>${suggestion?`<p class="mint">${tips[suggestion]}</p>`:""}
+    <section class="card"><h3>Energiataso</h3>${suggestion && state.pace===null?`<p class="mint">${tips[suggestion]}</p>`:""}
     <p class="hint">Viikkomuutos vaatii vähintään 4 punnitusta kummallakin viikolla. Painonpudotusvinkki näkyy vain, jos tavoite on nykyistä keskiarvoa alempi, suunta on selvä ja kolmena viikkona on kullakin vähintään 4 punnitusta ja 5 kokonaan kirjattua päivää. Sovellus ei muuta annoksia automaattisesti.</p></section>`;
 }
 function progress() {

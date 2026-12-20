@@ -45,7 +45,8 @@ function preset(train) {
 }
 
 function freshState() {
-  return {version:3, days:{}, goal:null, products:{}, batches:{}, shop:{train:4,rest:3,checked:[]},
+  return {version:4, days:{}, goal:null, products:{}, batches:{}, shop:{train:4,rest:3,checked:[]},
+    barcodes:{},pace:null,checkIn:null,
     templates:{train:preset(true),rest:preset(false)},recipes:{},favorites:[],recent:[],weekChecks:{}};
 }
 function factor(state, food) {
@@ -233,7 +234,7 @@ function parseBackup(text) {
     data.products = {};
   }
   const legacy = data?.version===2;
-  assert((legacy || data?.version===3) && weight(data.goal) && record(data.days) && record(data.batches) && record(data.products));
+  assert((legacy || data?.version===3 || data?.version===4) && weight(data.goal) && record(data.days) && record(data.batches) && record(data.products));
   if (legacy) {
     const defaults = freshState();
     data.version = 3;
@@ -285,6 +286,23 @@ function parseBackup(text) {
     checkRecipe(r);
   }
   for (const [id,p] of Object.entries(data.products)) assert(customId(id) && product(p));
+  if (data.version===3) {
+    data.version = 4;
+    data.barcodes = {};
+    data.pace = null;
+    data.checkIn = null;
+  }
+  assert(record(data.barcodes) && (data.pace===null || paces.includes(data.pace)));
+  const linked = new Set();
+  for (const [code,id] of Object.entries(data.barcodes)) {
+    assert(normalizeCode(code)===code && customId(id) && data.products[id] && !linked.has(id));
+    linked.add(id);
+  }
+  if (data.checkIn!==null) {
+    const c = data.checkIn;
+    const validDate = d=>typeof d==="string" && /^\d{4}-\d\d-\d\d$/.test(d) && shift(d,0)===d;
+    assert(record(c) && validDate(c.date) && validDate(c.end) && c.end<=c.date && range(c.change,-100,100));
+  }
   const checked = list=>Array.isArray(list) && list.every(f=>typeof f==="string" && (Object.hasOwn(foods,f) || customId(f)));
   assert(count(data.shop?.train) && count(data.shop.rest) && checked(data.shop.checked) && record(data.weekChecks));
   for (const [key,list] of Object.entries(data.weekChecks)) assert(/^\d{4}-\d\d-\d\d$/.test(key) && checked(list));

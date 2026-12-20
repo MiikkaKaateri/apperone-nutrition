@@ -18,7 +18,21 @@ Valitse päivä ja pohja. Avaa ateria sen nimestä ja kuittaa syödyt ruoat ympy
 
 Lisää aterialle ruokia valinnalla **+ Lisää ruoka** tai valitse **+ Kirjaa muu syöminen**. **Muokkaa** vaihtaa tai poistaa yksittäisen merkinnän valitulta päivältä. Omia ruokia voi luoda myös kirjauksen yhteydessä. **Asetukset → Omat ruoat** muuttaa luetteloa, ei aiempia kirjauksia. Varmuuskopio sisältää myös omat ruoat; aiemmat varmuuskopiot voi edelleen palauttaa.
 
-Kehitys vertaa seitsemän päivän jaksoja valittuun päivään asti. Energian vertailussa huomioidaan vain kokonaan kuitatut päivät. Arviot eivät muuta ruokapohjaa.
+## Kulutusarvio ja viikkotarkistus
+
+**Kehitys → Keskikulutus (TDEE)** käyttää valittua aamua edeltäviä 14–21 peräkkäistä, kokonaan kuitattua ruokapäivää. Aamupaino tarvitaan vähintään 55 prosentille jakson päivistä sekä vähintään neljältä aamulta kummassakin seitsemän aamun vertailuikkunassa. Päivän syömiset vaikuttavat vasta seuraavan aamun laskentaan. Puuttuvaa kirjausta ei korvata nollalla tai ruokapohjan arvolla.
+
+Arvio vertaa jakson alun ja lopun tasoitettuja painoja. Kunkin päivän todellinen energiansaanti painotetaan sen mukaan, miten päivä sijoittuu punnitusten väliin. Painon muutoksen laskennallinen energiavastaavuus on noin 7 700 kcal/kg. Arvio on suuntaa antava, ei mittaus. Viikkomuutos vertaa tämän päivän kulutusarviota viikkoa aiempaan arvioon, kun molemmat ovat saatavilla.
+
+**Viikkotarkistus** on käytössä tämän päivän näkymässä. Valitse haluamasi painonmuutos tai ylläpito. Ehdotus vertaa tavoitevauhtiin sopivaa energiansaantia treeni- ja lepopohjien tavoitteisiin jakson päiväjakaumalla. Voit säilyttää tavoitteet tai hyväksyä enintään 100 kcal:n päiväkohtaisen muutoksen kumpaankin pohjaan. Tavoitteiden keskinäinen ero säilyy. Aiemmin tallennettuja päiviä, omia pohjia tai annoksia ei muuteta. Seuraava päätös vaatii vähintään viikon ja uutta tietoa.
+
+## Viivakoodit
+
+Valitse **+ Lisää → Viivakoodi**. Kirjoita koodi ja paina **Tarkista**, tai avaa kamera ja pidä viivat pystysuorassa kuvan keskellä. Sovellus käyttää selaimen omaa tunnistusta, kun se on saatavilla, ja lisäksi paikallista EAN-13-, EAN-8- ja UPC-A-lukijaa. UPC-E edellyttää selaimen tukea. Kamerakuvaa ei tallenneta tai lähetetä. Voit lisätä tai vaihtaa viivakoodin myös kohdassa **Asetukset → Omat ruoat**.
+
+Omat tuotteet tunnistetaan ilman verkkoa. Vain **Hae Open Food Factsista** tekee ulkoisen tuotetietopyynnön. Koodi lähetetään palveluun ilman päiväkirjatietoja, kuvia tai kirjautumistietoja. Kuten muissakin verkkopyynnöissä palvelin näkee yhteyden IP-osoitteen. Tarkista ja täydennä arvot pakkauksesta ennen vahvistamista. Muutokset tallentuvat omiin tuotteisiin, eivät muuta vanhoja kirjauksia eivätkä päivity verkkopalveluun.
+
+Ulkoisen haun tietolähde on [Open Food Facts](https://world.openfoodfacts.org/), tietokanta [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), yksittäiset tiedot [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Tuotetiedot voivat olla puutteellisia tai virheellisiä.
 
 ## Tallennus ja päivitykset
 

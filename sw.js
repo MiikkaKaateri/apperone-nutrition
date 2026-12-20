@@ -1,6 +1,6 @@
 const PREFIX = "apperone-nutrition-v";
-const CACHE = PREFIX + "5";
-const files = ["./","index.html","style.css","nutrition.js","editor.js","planning.js","recipes.js","app.js","manifest.json",
+const CACHE = PREFIX + "6";
+const files = ["./","index.html","style.css","nutrition.js","energy.js","barcode.js","editor.js","planning.js","recipes.js","app.js","manifest.json",
   "nutrition-192.png","nutrition-512.png"].map(path=>new URL(path,self.registration.scope).href);
 
 // Saman originin toinen sovellus voi poistaa välimuistin asennusten välillä.
